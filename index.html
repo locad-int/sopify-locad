@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOP Creator — Locad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --black:      #060A06;
+    --green:      #94FFA1;
+    --green-dim:  #7de88a;
+    --green-bg:   #edfff0;
+    --page-bg:    #eef1ec;
+    --card-bg:    #ffffff;
+    --border:     #dde4d8;
+    --text:       #0e160e;
+    --text-mid:   #4a5e42;
+    --text-muted: #8a9e82;
+    --input-bg:   #edfbf0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Space Grotesk', sans-serif; background: var(--page-bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+  .topbar { background: var(--black); padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 100; border-bottom: 2px solid var(--green); }
+  .topbar-logo { font-size: 1.1rem; font-weight: 700; color: var(--green); letter-spacing: .12em; text-transform: uppercase; }
+  .topbar-divider { width: 1px; height: 20px; background: #2a3a2a; }
+  .topbar-label { color: var(--green); font-size: 1.15rem; font-weight: 700; letter-spacing: .06em; }
+  .topbar-sub { margin-left: auto; color: #4a5e42; font-size: .73rem; font-style: italic; }
+  .content { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+  .card { background: var(--card-bg); border-radius: 10px; padding: 20px 22px; margin-bottom: 12px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(6,10,6,.06); }
+  .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1.5px solid var(--border); }
+  .card-num { background: var(--black); color: var(--green); font-size: .68rem; font-weight: 800; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .card-title { font-size: .92rem; font-weight: 700; color: var(--black); flex: 1; }
+  .card-hint { font-size: .72rem; color: var(--text-muted); font-style: italic; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: .72rem; font-weight: 700; color: var(--text-mid); text-transform: uppercase; letter-spacing: .05em; }
+  .field input, .field textarea { border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: .88rem; color: var(--text); font-family: 'Space Grotesk', sans-serif; transition: border-color .15s, box-shadow .15s; background: var(--input-bg); width: 100%; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--green-dim); box-shadow: 0 0 0 3px rgba(148,255,161,.2); background: white; }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .list-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .list-item input { flex: 1; border: 1.5px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: .88rem; font-family: 'Space Grotesk', sans-serif; background: var(--input-bg); color: var(--text); }
+  .list-item input:focus { outline: none; border-color: var(--green-dim); box-shadow: 0 0 0 3px rgba(148,255,161,.2); background: white; }
+  .bullet { color: var(--green-dim); font-size: 1rem; font-weight: 900; }
+  .table-scroll { overflow-x: auto; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  thead th { background: var(--black); color: var(--green); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: 8px 10px; text-align: left; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid #f0f4ec; }
+  tbody tr:hover { background: #f7fbf2; }
+  tbody td { padding: 4px 6px; vertical-align: top; }
+  tbody td input, tbody td textarea { border: 1.5px solid #c8e6cc; border-radius: 4px; padding: 5px 7px; font-size: .85rem; font-family: 'Space Grotesk', sans-serif; background: var(--input-bg); width: 100%; color: var(--text); transition: border-color .15s, background .15s; }
+  tbody td input:hover, tbody td textarea:hover { border-color: var(--green-dim); background: #d9f5df; }
+  tbody td input:focus, tbody td textarea:focus { outline: none; border-color: var(--green-dim); background: white; box-shadow: 0 0 0 3px rgba(148,255,161,.15); }
+  tbody td textarea { resize: vertical; min-height: 56px; }
+  .step-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; background: #6EF279; color: #0A0A0A; border-radius: 50%; font-size: .7rem; font-weight: 800; margin: 5px auto; }
+  td.step-col { text-align: center; width: 40px; }
+  .approval-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .approval-table th { background: var(--black); color: var(--green); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: 8px 10px; text-align: left; }
+  .approval-table td { padding: 6px 8px; border-bottom: 1px solid #f0f4ec; vertical-align: middle; }
+  .approval-table td:first-child { font-weight: 700; font-size: .8rem; color: var(--text-mid); width: 130px; white-space: nowrap; }
+  .approval-table td input { border: 1.5px solid var(--border); border-radius: 5px; padding: 5px 8px; font-size: .85rem; font-family: 'Space Grotesk', sans-serif; background: var(--input-bg); width: 100%; color: var(--text); }
+  .approval-table td input:focus { outline: none; border-color: var(--green-dim); box-shadow: 0 0 0 3px rgba(148,255,161,.15); background: white; }
+  .btn-add { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1.5px dashed #c5d4bc; border-radius: 6px; color: var(--text-mid); font-size: .78rem; font-weight: 700; padding: 6px 14px; cursor: pointer; margin-top: 6px; font-family: 'Space Grotesk', sans-serif; transition: all .15s; }
+  .btn-add:hover { border-color: var(--green-dim); color: var(--black); background: var(--green-bg); }
+  .btn-remove { background: none; border: none; color: #c5d4bc; cursor: pointer; padding: 4px 5px; border-radius: 4px; font-size: .9rem; transition: color .15s; flex-shrink: 0; }
+  .btn-remove:hover { color: #e53e3e; }
+  .badge-h { background: #1e1e1e !important; }
+  .badge-r { background: #1e3d2a !important; color: #7dffb0 !important; }
+  .badge-a { background: #3d1e1e !important; color: #ffb07d !important; }
+  .gen-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--black); padding: 12px 28px; display: flex; align-items: center; justify-content: space-between; z-index: 200; border-top: 2px solid var(--green); }
+  .gen-bar-note { font-size: .75rem; color: #4a5e42; }
+  .gen-bar-note strong { color: var(--green); }
+  .btn-generate { background: var(--green); color: var(--black); border: none; border-radius: 7px; padding: 10px 26px; font-size: .82rem; font-weight: 800; cursor: pointer; font-family: 'Space Grotesk', sans-serif; letter-spacing: .04em; text-transform: uppercase; transition: background .15s, transform .1s; }
+  .btn-generate:hover { background: var(--green-dim); }
+  .btn-generate:active { transform: scale(.97); }
+  .btn-generate:disabled { opacity: .6; cursor: not-allowed; }
+  @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .topbar-sub { display: none; } }
+
+  /* ── Workflow ── */
+  .wf-bar { background: #f5faf4; border-bottom: 1px solid var(--border); padding: 9px 24px; display: flex; align-items: center; gap: 0; }
+  .wf-step { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; color: var(--text-muted); padding: 0 10px 0 0; text-transform: uppercase; letter-spacing: .05em; }
+  .wf-dot { width: 9px; height: 9px; border-radius: 50%; background: #c8d4c0; border: 2px solid #b0bca8; flex-shrink: 0; }
+  .wf-step.wf-active { color: var(--text); }
+  .wf-step.wf-active .wf-dot { background: var(--green); border-color: #2d8a3e; }
+  .wf-step.wf-done { color: #2d8a3e; }
+  .wf-step.wf-done .wf-dot { background: #2d8a3e; border-color: #2d8a3e; }
+  .wf-arrow { color: #c8d4c0; font-size: .85rem; margin-right: 10px; }
+  .wf-status-badge { margin-left: auto; font-size: .68rem; font-weight: 800; padding: 3px 11px; border-radius: 20px; letter-spacing: .07em; text-transform: uppercase; }
+  .wf-badge-draft     { background: #e4ede0; color: #4a5e42; }
+  .wf-badge-submitted { background: #fff3cd; color: #856404; }
+  .wf-badge-approved  { background: #d4edda; color: #155724; }
+  .wf-badge-returned  { background: #fde8e8; color: #842029; }
+  .wf-card-draft     { border-left: 4px solid var(--green-dim); }
+  .wf-card-submitted { border-left: 4px solid #ffc107; }
+  .wf-card-approved  { border-left: 4px solid #28a745; }
+  .wf-card-returned  { border-left: 4px solid #dc3545; }
+  .btn-wf-submit  { background: var(--black); color: var(--green); border: none; border-radius: 7px; padding: 9px 20px; font-size: .82rem; font-weight: 700; cursor: pointer; font-family: 'Space Grotesk', sans-serif; letter-spacing: .04em; transition: background .15s; }
+  .btn-wf-submit:hover { background: #1e2e1e; }
+  .btn-wf-approve { background: #28a745; color: #fff; border: none; border-radius: 7px; padding: 9px 20px; font-size: .82rem; font-weight: 700; cursor: pointer; font-family: 'Space Grotesk', sans-serif; transition: background .15s; }
+  .btn-wf-approve:hover { background: #218838; }
+  .btn-wf-return  { background: #dc3545; color: #fff; border: none; border-radius: 7px; padding: 9px 20px; font-size: .82rem; font-weight: 700; cursor: pointer; font-family: 'Space Grotesk', sans-serif; transition: background .15s; }
+  .btn-wf-return:hover { background: #c82333; }
+  .btn-wf-reset   { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); border-radius: 7px; padding: 8px 16px; font-size: .78rem; font-weight: 600; cursor: pointer; font-family: 'Space Grotesk', sans-serif; transition: all .15s; }
+  .btn-wf-reset:hover { border-color: var(--text-muted); color: var(--text); }
+  /* Modal */
+  .wf-modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px; }
+  .wf-modal { background:#fff;border-radius:12px;padding:28px;max-width:520px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.18); }
+  .wf-modal h3 { font-size:1rem;font-weight:700;margin-bottom:4px; }
+  .wf-modal-sub { font-size:.78rem;color:var(--text-muted);margin-bottom:16px; }
+  .wf-email-box { background:#f7faf6;border:1.5px solid #c8e6cc;border-radius:7px;padding:12px 14px;font-size:.82rem;line-height:1.6;color:var(--text);white-space:pre-wrap;margin-bottom:14px;max-height:220px;overflow-y:auto; }
+  .wf-modal-actions { display:flex;gap:10px;flex-wrap:wrap;align-items:center; }
+  .btn-wf-mailto { display:inline-flex;align-items:center;gap:6px;background:var(--black);color:var(--green);border:none;border-radius:7px;padding:9px 18px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;text-decoration:none;letter-spacing:.04em; }
+  .btn-wf-copy { background:transparent;border:1.5px solid var(--border);border-radius:7px;padding:8px 14px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;color:var(--text-mid);transition:all .15s; }
+  .btn-wf-copy:hover { border-color:var(--green-dim); }
+  .form-locked input:not(#wf-workflow-card input),
+  .form-locked textarea:not(#wf-workflow-card textarea) { opacity: .6; cursor: not-allowed; pointer-events: none; }
+  .form-locked .btn-add, .form-locked .btn-remove { opacity: .4; pointer-events: none; }
+  /* Sign-off chain */
+  .signoff-chain { display:flex;flex-direction:column;gap:8px;margin-bottom:16px; }
+  .signoff-row { display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;border:1.5px solid var(--border);background:#fafcf9; }
+  .signoff-row.signoff-done { border-color:#c3e6cb;background:#f0fff4; }
+  .signoff-row.signoff-active { border-color:#ffc107;background:#fffdf0; }
+  .signoff-row.signoff-pending { opacity:.55; }
+  .signoff-icon { width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800;flex-shrink:0; }
+  .signoff-icon.done { background:#d4edda;color:#155724; }
+  .signoff-icon.active { background:#fff3cd;color:#856404; }
+  .signoff-icon.pending { background:#e9ecef;color:#6c757d; }
+  .signoff-info { flex:1; }
+  .signoff-role { font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em; }
+  .signoff-name { font-size:.88rem;font-weight:600;color:var(--text); }
+  .signoff-date { font-size:.75rem;color:#2d8a3e;margin-top:1px; }
+  .btn-signoff { background:var(--black);color:var(--green);border:none;border-radius:6px;padding:7px 14px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;white-space:nowrap; }
+  .btn-signoff:hover { background:#1e2e1e; }
+  .btn-wf-return-sm { background:#dc3545;color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;white-space:nowrap; }
+  .btn-wf-return-sm:hover { background:#c82333; }
+
+  /* ── View-mode banner ── */
+  .view-banner { background:#1e3a2a; color:var(--green); font-size:.8rem; font-weight:700; padding:8px 24px; display:none; align-items:center; gap:12px; letter-spacing:.04em; }
+  .view-banner.show { display:flex; }
+  .view-banner .btn-edit-unlock { background:var(--green); color:var(--black); border:none; border-radius:5px; padding:5px 14px; font-size:.75rem; font-weight:800; cursor:pointer; font-family:'Space Grotesk',sans-serif; }
+  body.view-mode .content input:not(#wf-workflow-card input),
+  body.view-mode .content textarea:not(#wf-workflow-card textarea) { pointer-events:none; opacity:.75; cursor:default; }
+  body.view-mode .content .btn-add, body.view-mode .content .btn-remove { display:none; }
+  body.view-mode .gen-bar .btn-generate { opacity:.5; pointer-events:none; }
+
+  /* ── Docs search modal ── */
+  .docs-modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:none;align-items:flex-start;justify-content:center;padding:48px 16px;overflow-y:auto; }
+  .docs-modal-overlay.show { display:flex; }
+  .docs-modal { background:#fff;border-radius:12px;width:100%;max-width:640px;box-shadow:0 8px 40px rgba(0,0,0,.2);overflow:hidden; }
+  .docs-modal-head { background:var(--black);padding:18px 22px;display:flex;align-items:center;gap:12px; }
+  .docs-modal-head h3 { color:var(--green);font-size:1rem;font-weight:700;margin:0;flex:1; }
+  .docs-modal-head button { background:none;border:none;color:#4a5e42;font-size:1.2rem;cursor:pointer; }
+  .docs-search-wrap { padding:14px 18px;border-bottom:1px solid var(--border); }
+  .docs-search-wrap input { width:100%;border:1.5px solid var(--border);border-radius:7px;padding:8px 12px;font-size:.88rem;font-family:'Space Grotesk',sans-serif;background:var(--input-bg); }
+  .docs-search-wrap input:focus { outline:none;border-color:var(--green-dim); }
+  .docs-list-area { max-height:420px;overflow-y:auto;padding:10px 12px; }
+  .doc-item { display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .12s;border:1px solid transparent; }
+  .doc-item:hover { background:#f0f7ed;border-color:#c8e6cc; }
+  .doc-item-info { flex:1; }
+  .doc-item-title { font-size:.9rem;font-weight:700;color:var(--text); }
+  .doc-item-meta { font-size:.74rem;color:var(--text-muted);margin-top:2px; }
+  .doc-item-badge { font-size:.65rem;font-weight:800;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em; }
+  .doc-item-del { background:none;border:none;color:#c5d4bc;cursor:pointer;font-size:.9rem;padding:4px 6px;border-radius:4px; }
+  .doc-item-del:hover { color:#e53e3e; }
+  .docs-empty { text-align:center;padding:32px;color:var(--text-muted);font-size:.85rem; }
+
+  /* ── User setup modal ── */
+  .user-modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:3000;display:none;align-items:center;justify-content:center;padding:16px; }
+  .user-modal-overlay.show { display:flex; }
+  .user-modal { background:#fff;border-radius:12px;padding:28px;max-width:400px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.25); }
+  .user-modal h3 { font-size:1rem;font-weight:700;margin-bottom:6px; }
+  .user-modal p { font-size:.82rem;color:var(--text-muted);margin-bottom:16px; }
+
+  /* Topbar docs button */
+  .btn-topbar { background:rgba(148,255,161,.12);border:1px solid rgba(148,255,161,.3);color:var(--green);border-radius:6px;padding:5px 12px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;letter-spacing:.04em;transition:background .15s; }
+  .btn-topbar:hover { background:rgba(148,255,161,.22); }
+  .btn-save { background:var(--green);color:var(--black);border:none;border-radius:7px;padding:10px 20px;font-size:.82rem;font-weight:800;cursor:pointer;font-family:'Space Grotesk',sans-serif;letter-spacing:.04em;transition:background .15s; }
+  .btn-save:hover { background:var(--green-dim); }
+
+  /* ── Login overlay ── */
+  .login-overlay { position:fixed;inset:0;background:var(--black);z-index:9000;display:none;align-items:center;justify-content:center;padding:16px; }
+  .login-overlay.show { display:flex; }
+  .login-card, .setup-card { background:#0d160d;border:1px solid rgba(148,255,161,.18);border-radius:14px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 16px 60px rgba(0,0,0,.5); }
+  .login-logo-wrap { display:flex;align-items:center;gap:12px;margin-bottom:26px; }
+  .login-brand-title { color:var(--green);font-size:1.2rem;font-weight:700;letter-spacing:.05em; }
+  .login-brand-sub { color:#4a5e42;font-size:.75rem;margin-top:2px; }
+  .login-field { display:flex;flex-direction:column;gap:6px;margin-bottom:15px; }
+  .login-field label { font-size:.7rem;font-weight:700;color:#4a6e44;text-transform:uppercase;letter-spacing:.07em; }
+  .login-field input { background:#060e06;border:1.5px solid #1e3a1e;border-radius:7px;padding:10px 12px;font-size:.9rem;color:#cce8cc;font-family:'Space Grotesk',sans-serif;transition:border-color .15s,box-shadow .15s; }
+  .login-field input:focus { outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(148,255,161,.1); }
+  .btn-login { width:100%;background:var(--green);color:var(--black);border:none;border-radius:8px;padding:12px;font-size:.88rem;font-weight:800;cursor:pointer;font-family:'Space Grotesk',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-top:4px;transition:background .15s; }
+  .btn-login:hover { background:var(--green-dim); }
+  .login-error { color:#ff7b7b;font-size:.78rem;margin-top:8px;display:none;padding:7px 10px;background:rgba(255,60,60,.08);border-radius:5px; }
+  .login-footer { text-align:center;font-size:.7rem;color:#1e3a1e;margin-top:18px; }
+
+  /* ── User management modal ── */
+  .users-modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5000;display:none;align-items:center;justify-content:center;padding:16px; }
+  .users-modal-overlay.show { display:flex; }
+  .users-modal { background:#fff;border-radius:12px;width:100%;max-width:560px;box-shadow:0 8px 40px rgba(0,0,0,.25);overflow:hidden; }
+  .users-modal-head { background:var(--black);padding:16px 22px;display:flex;align-items:center;gap:12px; }
+  .users-modal-head h3 { color:var(--green);font-size:.95rem;font-weight:700;margin:0;flex:1; }
+  .users-modal-head button { background:none;border:none;color:#4a5e42;font-size:1.2rem;cursor:pointer;line-height:1; }
+  .users-modal-body { padding:18px 20px;max-height:70vh;overflow-y:auto; }
+  .user-row { display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:7px;background:#fafcf9; }
+  .user-row-info { flex:1;min-width:0; }
+  .user-row-name { font-size:.88rem;font-weight:700;color:var(--text); }
+  .user-row-email { font-size:.74rem;color:var(--text-muted);margin-top:1px; }
+  .user-row-role { font-size:.63rem;font-weight:800;padding:2px 8px;border-radius:10px;background:#e4ede0;color:#4a5e42;text-transform:uppercase;flex-shrink:0; }
+  .level-badge { display:inline-block;font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:10px;flex-shrink:0;text-transform:uppercase; }
+  .level-badge.l1 { background:#e9ecef;color:#495057; }
+  .level-badge.l2 { background:#d1ecf1;color:#0c5460; }
+  .level-badge.l3 { background:#060A06;color:#94FFA1; }
+  .level-select { font-size:.75rem;border:1px solid var(--border);border-radius:6px;padding:3px 6px;cursor:pointer;background:#fff;font-family:'Space Grotesk',sans-serif; }
+  .btn-level-save { font-size:.72rem;padding:3px 10px;border-radius:6px;background:var(--black);color:var(--green);border:none;cursor:pointer;font-weight:700;font-family:'Space Grotesk',sans-serif; }
+  .user-row-del { background:none;border:none;color:#c5d4bc;cursor:pointer;font-size:1rem;padding:4px 7px;border-radius:4px;flex-shrink:0; }
+  .user-row-del:hover { color:#e53e3e; }
+  .add-user-form { border-top:1px solid var(--border);margin-top:14px;padding-top:14px; }
+  .add-user-form .form-row { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px; }
+  .add-user-form .field label { font-size:.7rem; }
+  .add-user-form select { border:1.5px solid var(--border);border-radius:6px;padding:8px 10px;font-size:.88rem;font-family:'Space Grotesk',sans-serif;background:var(--input-bg);color:var(--text);width:100%; }
+  .btn-add-user { background:var(--black);color:var(--green);border:none;border-radius:7px;padding:9px 20px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;width:100%;margin-top:4px;letter-spacing:.04em; }
+  .btn-add-user:hover { background:#1a2e1a; }
+  .add-user-msg { font-size:.78rem;margin-top:6px;display:none;padding:6px 10px;border-radius:5px; }
+  .add-user-msg.err { background:#fde8e8;color:#842029; }
+  .add-user-msg.ok  { background:#d4edda;color:#155724; }
+
+  /* Topbar user chip */
+  .topbar-user-chip { display:flex;align-items:center;gap:8px;margin-left:auto; }
+  .topbar-user-name { color:#7de88a;font-size:.75rem;font-weight:600; }
+  .btn-topbar-sm { background:rgba(148,255,161,.1);border:1px solid rgba(148,255,161,.2);color:var(--green);border-radius:6px;padding:5px 10px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;white-space:nowrap;transition:background .15s; }
+  .btn-topbar-sm:hover { background:rgba(148,255,161,.2); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <img id="topbar-logo-img" style="height:32px;display:block;" />
+  <div class="topbar-divider"></div>
+  <span class="topbar-label">SOP<span style="text-transform:lowercase;">ify</span></span>
+  <span class="topbar-sub">Fill in each section → Click Generate → Download your .docx</span>
+  <div class="topbar-user-chip">
+    <button class="btn-topbar btn-topbar-sm" onclick="openDocsModal()">📁 My Docs</button>
+    <button class="btn-topbar-sm" onclick="newDocument()" style="background:rgba(148,255,161,.2);border-color:rgba(148,255,161,.5);">＋ New</button>
+    <button id="btn-manage-users" class="btn-topbar-sm admin-only" onclick="openUsersModal()" style="display:none;">👥 Users</button>
+    <span class="topbar-user-name" id="topbar-username"></span>
+    <button class="btn-topbar-sm" onclick="doLogout()">Sign Out</button>
+  </div>
+</div>
+
+<!-- View-mode banner -->
+<div id="view-banner" class="view-banner">
+  👁 View Only — you are not the preparer of this document.
+  <button class="btn-edit-unlock" onclick="requestEditAccess()">Request Edit Access</button>
+  <button class="btn-wf-reset" onclick="newDocument()" style="margin-left:auto;background:transparent;color:var(--green);border-color:rgba(148,255,161,.3);">＋ New Document</button>
+</div>
+
+<div id="wf-bar" class="wf-bar">
+  <div class="wf-step" id="wf-step-draft"><div class="wf-dot"></div>Draft</div>
+  <span class="wf-arrow">›</span>
+  <div class="wf-step" id="wf-step-submitted"><div class="wf-dot"></div>In Review</div>
+  <span class="wf-arrow">›</span>
+  <div class="wf-step" id="wf-step-in_approval"><div class="wf-dot"></div>In Approval</div>
+  <span class="wf-arrow">›</span>
+  <div class="wf-step" id="wf-step-approved"><div class="wf-dot"></div>Approved</div>
+  <span id="wf-status-badge" class="wf-status-badge wf-badge-draft">Draft</span>
+</div>
+
+<div class="content">
+  <!-- Header -->
+  <div class="card">
+    <div class="card-header"><span class="card-num badge-h">H</span><span class="card-title">Document Header</span><span class="card-hint">Required for all SOPs</span></div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="field"><label>Document Title *</label><input id="h_title" placeholder="e.g. Inbounding" /></div>
+      <div class="field"><label>Document ID *</label><input id="h_docid" placeholder="e.g. LPH-OPS-WH-INB-SOP-001" /><span style="font-size:.75rem;color:#7a9a7a;font-style:italic;margin-top:4px;display:block;">The Document ID will be provided by the Document Controller.</span></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Version</label><input id="h_version" placeholder="1.0" /></div>
+      <div class="field"><label>Effective Date</label><input type="date" id="h_effdate" /></div>
+      <div class="field"><label>Review Date</label><input type="date" id="h_revdate" /></div>
+    </div>
+    <div style="margin-top:12px;max-width:340px;">
+      <div class="field"><label>Document Owner / Role</label><input id="h_owner" placeholder="e.g. Inbound Supervisor" /></div>
+    </div>
+  </div>
+
+  <!-- 1 Purpose -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">1</span><span class="card-title">Purpose</span><span class="card-hint">Why this SOP exists</span></div>
+    <div class="field"><label>Purpose Statement</label><textarea id="s_purpose" rows="3" placeholder="The purpose of this SOP is to establish a standardized process for…"></textarea></div>
+  </div>
+
+  <!-- 2 Scope -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">2</span><span class="card-title">Scope</span><span class="card-hint">Coverage, boundaries, and personnel</span></div>
+    <div class="field" style="margin-bottom:14px;"><label>Scope Description</label><textarea id="s_scope_desc" rows="3" placeholder="This procedure is comprehensive and applies to all activities and personnel involved from…"></textarea></div>
+    <div class="field" style="margin-bottom:8px;"><label>Roles / Personnel in Scope</label></div>
+    <div id="scope_roles_list"></div>
+    <button class="btn-add" onclick="addScopeRole()">＋ Add Role</button>
+  </div>
+
+  <!-- 3 Responsibilities -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">3</span><span class="card-title">Responsibilities</span><span class="card-hint">Who is accountable for what</span></div>
+    <div class="table-scroll"><table><thead><tr><th style="width:200px;">Role</th><th>Responsibilities</th><th style="width:36px;"></th></tr></thead><tbody id="resp_body"></tbody></table></div>
+    <button class="btn-add" onclick="addResp()">＋ Add Role</button>
+  </div>
+
+  <!-- 4 Procedure -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">4</span><span class="card-title">Procedure</span><span class="card-hint">Sequential steps — include decision points and escalation paths</span></div>
+    <div class="table-scroll"><table><thead><tr><th style="width:44px;text-align:center;">Step</th><th style="width:120px;">Sub-Stage</th><th>Actions Required</th><th style="width:110px;">Responsible</th><th style="width:160px;">Decision? (if any)</th><th style="width:62px;text-align:center;font-size:.72rem;color:#2d8a3e;">Main<br>flow?</th><th style="width:36px;"></th></tr></thead><tbody id="proc_body"></tbody></table></div>
+    <button class="btn-add" onclick="addStep()">＋ Add Step</button>
+  </div>
+
+  <!-- Flowchart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-num" style="font-size:.8rem;">⬇</span>
+      <span class="card-title">Procedure Flowchart</span>
+      <span id="card-hint-fc" class="card-hint">Live preview · auto-generated from steps above · included in .docx</span>
+    </div>
+    <div style="overflow-x:auto;text-align:center;padding:4px 0;">
+      <canvas id="flowchart-canvas" style="max-width:100%;border:1px solid var(--border);border-radius:6px;background:#fff;"></canvas>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;padding:8px 4px 2px;">
+      <button id="fc-edit-btn" onclick="toggleFCEditMode()" style="font-size:.78rem;padding:5px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text-mid);cursor:pointer;">✏️ Edit Layout</button>
+      <button id="fc-reset-btn" onclick="resetFCLayout()" style="display:none;font-size:.78rem;padding:5px 14px;border-radius:6px;border:1px solid #e05050;background:transparent;color:#e05050;cursor:pointer;">↺ Reset Layout</button>
+    </div>
+  </div>
+
+  <!-- 5 Safety -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">5</span><span class="card-title">Safety and Control Measures</span><span class="card-hint">PPE, safety rules, compliance requirements</span></div>
+    <div id="safety_list"></div>
+    <button class="btn-add" onclick="addSafety()">＋ Add Measure</button>
+  </div>
+
+  <!-- 6 KPIs -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">6</span><span class="card-title">Key Performance Indicators (KPIs)</span><span class="card-hint">How process performance is measured</span></div>
+    <div class="table-scroll"><table><thead><tr><th>Metric</th><th style="width:100px;">SLA</th><th>Calculation</th><th style="width:130px;">Tracked Via</th><th style="width:36px;"></th></tr></thead><tbody id="kpi_body"></tbody></table></div>
+    <button class="btn-add" onclick="addKPI()">＋ Add KPI</button>
+  </div>
+
+  <!-- 7 Supporting Docs -->
+  <div class="card">
+    <div class="card-header"><span class="card-num">7</span><span class="card-title">Supporting Documentation</span><span class="card-hint">Documents to collect and file during this procedure</span></div>
+    <div id="docs_list"></div>
+    <button class="btn-add" onclick="addDoc()">＋ Add Document</button>
+  </div>
+
+  <!-- Revision -->
+  <div class="card">
+    <div class="card-header"><span class="card-num badge-r">R</span><span class="card-title">Revision History</span></div>
+    <div class="table-scroll"><table><thead><tr><th style="width:80px;">Version</th><th style="width:140px;">Date</th><th style="width:200px;">Author</th><th>Description of Changes</th><th style="width:36px;"></th></tr></thead><tbody id="rev_body"></tbody></table></div>
+    <button class="btn-add" onclick="addRevision()">＋ Add Revision</button>
+  </div>
+
+  <!-- Approval -->
+  <div class="card">
+    <div class="card-header"><span class="card-num badge-a">A</span><span class="card-title">Document Approval</span><span class="card-hint">Position only</span></div>
+    <div class="table-scroll">
+      <table class="approval-table">
+        <thead><tr><th style="width:130px;"></th><th>Position</th></tr></thead>
+        <tbody>
+          <tr><td>Prepared by</td><td><input id="ap_prep" placeholder="e.g. Inbound Supervisor" /></td></tr>
+          <tr><td>Reviewed by (Line Manager)</td><td><input id="ap_rev" placeholder="e.g. Operations Manager" /></td></tr>
+          <tr><td>Approved by (Department Head)</td><td><input id="ap_app1" placeholder="e.g. Senior Operations Manager" /></td></tr>
+          <tr><td>Approved by (Country Head) <span style="font-size:.72rem;color:var(--text-muted);font-weight:400;">optional</span></td><td><input id="ap_app2" placeholder="Leave blank if not required" /></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Workflow -->
+  <div class="card" id="wf-workflow-card"></div>
+
+  <div style="height:50px;"></div>
+</div>
+
+<div id="wf-modal" class="wf-modal-overlay" style="display:none;">
+  <div class="wf-modal">
+    <h3>📤 Review Request Ready</h3>
+    <p class="wf-modal-sub">Copy the message below and send it to the Document Controller, or click "Open Email Client" to launch your mail app.</p>
+    <div class="wf-email-box" id="wf-email-body"></div>
+    <div class="wf-modal-actions">
+      <a id="wf-mailto-link" class="btn-wf-mailto" href="#" target="_blank" rel="noopener">✉ Open in Gmail</a>
+      <button class="btn-wf-copy" onclick="copyEmailBody()">📋 Copy to Clipboard</button>
+      <button class="btn-wf-reset" onclick="closeReviewModal()" style="margin-left:auto;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Search / My Documents modal -->
+<div id="docs-modal" class="docs-modal-overlay">
+  <div class="docs-modal">
+    <div class="docs-modal-head">
+      <h3>📁 My Documents</h3>
+      <button onclick="closeDocsModal()">✕</button>
+    </div>
+    <div class="docs-search-wrap">
+      <input id="docs-search-input" placeholder="Search by title, Document ID, or preparer…" oninput="renderDocsList()" />
+    </div>
+    <div class="docs-list-area" id="docs-list-area"></div>
+  </div>
+</div>
+
+<!-- ── Login overlay (shown before anything else) ── -->
+<div id="login-overlay" class="login-overlay">
+  <!-- First-run: create admin password -->
+  <div id="setup-card" class="setup-card" style="display:none;">
+    <div class="login-logo-wrap">
+      <img id="setup-logo" style="height:28px;" />
+      <div>
+        <div class="login-brand-title">SOP<span style="text-transform:lowercase;">ify</span></div>
+        <div class="login-brand-sub">First-time setup</div>
+      </div>
+    </div>
+    <p style="color:#4a6e44;font-size:.82rem;margin-bottom:18px;line-height:1.5;">Create your administrator account. This sets up the Document Controller credentials for SOPify.</p>
+    <div class="login-field"><label>Your Name</label><input id="setup-name" type="text" value="Larry Capacete" placeholder="Full name" /></div>
+    <div class="login-field"><label>Email (fixed — Document Controller)</label><input id="setup-email" type="email" value="larry.capacete@golocad.com" readonly style="opacity:.5;cursor:not-allowed;" /></div>
+    <div class="login-field"><label>Create Password</label><input id="setup-password" type="password" placeholder="Minimum 6 characters" onkeydown="if(event.key==='Enter')document.getElementById('setup-confirm').focus()" /></div>
+    <div class="login-field"><label>Confirm Password</label><input id="setup-confirm" type="password" placeholder="Repeat password" onkeydown="if(event.key==='Enter')doFirstRun()" /></div>
+    <div id="setup-error" class="login-error"></div>
+    <button class="btn-login" onclick="doFirstRun()">Create Admin Account →</button>
+    <div class="login-footer">SOPify · Locad Standard Operating Procedures</div>
+  </div>
+  <!-- Normal login -->
+  <div id="login-card" class="login-card" style="display:none;">
+    <div class="login-logo-wrap">
+      <img id="login-logo-img" style="height:28px;" />
+      <div>
+        <div class="login-brand-title">SOP<span style="text-transform:lowercase;">ify</span></div>
+        <div class="login-brand-sub">Sign in to continue</div>
+      </div>
+    </div>
+    <div class="login-field"><label>Email</label><input id="login-email" type="email" placeholder="you@golocad.com" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()" /></div>
+    <div class="login-field"><label>Password</label><input id="login-password" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+    <div id="login-error" class="login-error"></div>
+    <button class="btn-login" onclick="doLogin()">Sign In →</button>
+    <div class="login-footer">SOPify · Locad Standard Operating Procedures</div>
+  </div>
+</div>
+
+<!-- ── User management modal (admin only) ── -->
+<div id="users-modal" class="users-modal-overlay">
+  <div class="users-modal">
+    <div class="users-modal-head">
+      <h3>👥 Manage Users</h3>
+      <button onclick="closeUsersModal()">✕</button>
+    </div>
+    <div class="users-modal-body">
+      <div id="users-list"></div>
+      <div class="add-user-form">
+        <p style="font-size:.8rem;font-weight:700;margin-bottom:6px;color:var(--text-mid);">Invite Team Members</p>
+        <p style="font-size:.78rem;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">To add a new user, go to your Supabase dashboard → <strong>Authentication → Users → Invite user</strong>. They'll receive an email to set their password and can immediately sign in to SOPify.</p>
+        <button class="btn-add-user" onclick="openSupabaseUsers()">Open Supabase Dashboard →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Legacy user-modal stub (kept for safety, never shown) -->
+<div id="user-modal" style="display:none;"></div>
+
+<div class="gen-bar">
+  <div class="gen-bar-note" id="gen-bar-note"><strong>All Systems Go</strong> — fill in the form above, then generate your SOP.</div>
+  <button class="btn-save" onclick="saveDocument()">💾 Save</button>
+  <button class="btn-generate" id="gen-btn" onclick="generateSOP()">&#9889; Generate SOP (.docx)</button>
+</div>
+
+<script>
+// ── Exact values from SOP_Template.docx ──
+var T = {
+  BLACK:     '0A0A0A',   // header/label cell fill
+  GREEN_TXT: '6EF279',   // text on dark fill
+  GREEN_STEP:'6EF279',   // procedure step number cell fill
+  GREEN_ALT: 'E8FDE9',   // KPI alternating row fill
+  BODY_CLR:  '1A1A1A',   // body text
+  HEAD_CLR:  '0A0A0A',   // heading text
+  // Column widths (DXA) — exact from template tblGrid
+  W_INFO: [2340, 7020],
+  W_RESP: [2340, 7020],
+  W_PROC: [1395, 1530, 2610, 1350, 2475],
+  W_KPI:  [2340, 2340, 2340, 2340],
+  W_REV:  [1200, 1560, 2190, 4410],
+  W_APPR: [1875, 2820, 2370, 2295],
+};
+
+function el(id) { return document.getElementById(id); }
+function removeRow(btn) { btn.closest('tr').remove(); renumberSteps(); scheduleFlowchart(); }
+function removeListItem(btn) { btn.closest('.list-item').remove(); }
+function renumberSteps() { document.querySelectorAll('#proc_body .step-badge').forEach(function(b,i){ b.textContent=i+1; }); }
+
+function addScopeRole(val) {
+  val=val||'';
+  var row=document.createElement('div'); row.className='list-item';
+  row.innerHTML='<span class="bullet">&#9658;</span><input type="text" placeholder="e.g. Supervisor" value="'+val+'" /><button class="btn-remove" onclick="removeListItem(this)">&#10005;</button>';
+  el('scope_roles_list').appendChild(row);
+}
+function addResp(role,resp) {
+  role=role||''; resp=resp||'';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td><input type="text" placeholder="Role name" value="'+role+'" /></td><td><textarea placeholder="Describe responsibilities…">'+resp+'</textarea></td><td><button class="btn-remove" onclick="removeRow(this)">&#10005;</button></td>';
+  el('resp_body').appendChild(tr);
+}
+function addStep(sub,actions,resp,decision,noStep,yesStep,isMainFlow) {
+  sub=sub||''; actions=actions||''; resp=resp||''; decision=decision||''; noStep=noStep||''; yesStep=yesStep||'';
+  if(isMainFlow===undefined||isMainFlow===null) isMainFlow=true; // default: main flow
+  var n=el('proc_body').querySelectorAll('tr').length+1;
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td class="step-col"><div class="step-badge">'+n+'</div></td>'
+    +'<td><input type="text" placeholder="Sub-stage name" value="'+sub+'" oninput="scheduleFlowchart()" /></td>'
+    +'<td><textarea placeholder="Actions required…" oninput="scheduleFlowchart()">'+actions+'</textarea></td>'
+    +'<td><input type="text" placeholder="Role(s)" value="'+resp+'" /></td>'
+    +'<td style="vertical-align:top;padding:4px 6px;">'
+      +'<input type="text" placeholder="Decision? e.g. Is quality OK?" value="'+decision+'" oninput="scheduleFlowchart()" style="margin-bottom:5px;" />'
+      +'<div style="display:flex;align-items:center;gap:5px;font-size:.75rem;color:var(--text-mid);white-space:nowrap;margin-bottom:3px;">'
+        +'<span style="color:#2d8a3e;font-weight:700;">If Yes →</span>'
+        +'<input type="number" min="1" placeholder="step #" value="'+yesStep+'" oninput="scheduleFlowchart()" style="width:70px;padding:4px 6px;font-size:.8rem;" />'
+      +'</div>'
+      +'<div style="display:flex;align-items:center;gap:5px;font-size:.75rem;color:var(--text-mid);white-space:nowrap;">'
+        +'<span style="color:#e05050;font-weight:700;">If No →</span>'
+        +'<input type="number" min="1" placeholder="step #" value="'+noStep+'" oninput="scheduleFlowchart()" style="width:70px;padding:4px 6px;font-size:.8rem;" />'
+      +'</div>'
+    +'</td>'
+    +'<td style="text-align:center;vertical-align:middle;">'
+      +'<input type="checkbox" title="Checked = part of main flowchart. Uncheck to move this step to the side column."'+(isMainFlow?' checked':'')+' onchange="scheduleFlowchart()" style="width:16px;height:16px;accent-color:#2d8a3e;cursor:pointer;" />'
+    +'</td>'
+    +'<td><button class="btn-remove" onclick="removeRow(this)">&#10005;</button></td>';
+  el('proc_body').appendChild(tr);
+  scheduleFlowchart();
+}
+function addSafety(val) {
+  val=val||'';
+  var row=document.createElement('div'); row.className='list-item';
+  row.innerHTML='<span class="bullet">&#9658;</span><input type="text" placeholder="e.g. Wear all required PPE at all times." value="'+val+'" /><button class="btn-remove" onclick="removeListItem(this)">&#10005;</button>';
+  el('safety_list').appendChild(row);
+}
+function addKPI(metric,sla,calc,tracked) {
+  metric=metric||''; sla=sla||''; calc=calc||''; tracked=tracked||'';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td><input type="text" placeholder="e.g. Avg. Receiving Time" value="'+metric+'" /></td><td><input type="text" placeholder="xx" value="'+sla+'" /></td><td><input type="text" placeholder="e.g. Average time per supplier" value="'+calc+'" /></td><td><input type="text" placeholder="e.g. WMS" value="'+tracked+'" /></td><td><button class="btn-remove" onclick="removeRow(this)">&#10005;</button></td>';
+  el('kpi_body').appendChild(tr);
+}
+function addDoc(val) {
+  val=val||'';
+  var row=document.createElement('div'); row.className='list-item';
+  row.innerHTML='<span class="bullet">&#9658;</span><input type="text" placeholder="e.g. Delivery Note — confirms goods dispatched by the supplier." value="'+val+'" /><button class="btn-remove" onclick="removeListItem(this)">&#10005;</button>';
+  el('docs_list').appendChild(row);
+}
+function addRevision(ver,date,author,desc) {
+  ver=ver||''; date=date||''; author=author||''; desc=desc||'';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td><input type="text" placeholder="1.0" value="'+ver+'" /></td><td><input type="date" value="'+date+'" /></td><td><input type="text" placeholder="Author name / role" value="'+author+'" /></td><td><input type="text" placeholder="e.g. Initial release" value="'+desc+'" /></td><td><button class="btn-remove" onclick="removeRow(this)">&#10005;</button></td>';
+  el('rev_body').appendChild(tr);
+}
+
+function collectList(id) {
+  return Array.from(document.querySelectorAll('#'+id+' .list-item input')).map(function(i){ return i.value.trim(); }).filter(Boolean);
+}
+function collectTableRows(tbodyId,fields) {
+  return Array.from(document.querySelectorAll('#'+tbodyId+' tr')).map(function(tr){
+    var inputs=Array.from(tr.querySelectorAll('input, textarea'));
+    var obj={};
+    fields.forEach(function(f,i){ if(inputs[i]) obj[f]=inputs[i].value.trim(); });
+    return obj;
+  }).filter(function(r){ return Object.values(r).some(Boolean); });
+}
+
+function seedForm() {
+  addScopeRole(); addResp(); addStep(); addSafety(); addKPI(); addDoc();
+  var today=new Date().toISOString().split('T')[0];
+  addRevision('1.0',today,'','Initial release');
+  el('h_version').value='1.0';
+}
+
+// ── Controlled PDF helpers ───────────────────────────────────────
+function escHTML(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function updateGenButton() {
+  var btn = el('gen-btn');
+  if (!btn) return;
+  if (wfState.status === 'approved') {
+    btn.innerHTML = '📄 Controlled PDF';
+    btn.style.background = '#060A06';
+    btn.style.color = '#94FFA1';
+    btn.title = 'Document is approved — downloads as Controlled Copy PDF';
+  } else {
+    btn.innerHTML = '&#9889; Generate SOP (.docx)';
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.title = 'Downloads as editable Word document with DRAFT watermark';
+  }
+}
+
+async function generateControlledPDF() {
+  var d  = captureFormState();
+  var f  = d.fields;
+  var so = wfState.signoffs;
+  var GREEN = '#060A06'; var GRN_TXT = '#94FFA1';
+  var bannerText  = 'CONTROLLED COPY';
+  var bannerColor = '#c00';
+
+  function row(label, val) {
+    return '<tr><td style="background:'+GREEN+';color:'+GRN_TXT+';padding:5px 10px;font-weight:700;font-size:11px;width:30%;border:1px solid #333;">'+escHTML(label)+'</td>'
+          +'<td style="padding:5px 10px;font-size:11px;border:1px solid #ccc;">'+escHTML(val)+'</td></tr>';
+  }
+  function hdrRow(cols) {
+    return '<tr>'+cols.map(function(c){ return '<th style="background:'+GREEN+';color:'+GRN_TXT+';padding:5px 8px;font-size:11px;font-weight:700;text-align:left;border:1px solid #333;">'+escHTML(c)+'</th>'; }).join('')+'</tr>';
+  }
+  function h2(txt) { return '<h3 style="font-size:13px;font-weight:700;margin:18px 0 6px;border-bottom:2px solid #94FFA1;padding-bottom:3px;">'+escHTML(txt)+'</h3>'; }
+  function para(txt) { return txt ? '<p style="font-size:11px;margin:4px 0;line-height:1.5;">'+escHTML(txt)+'</p>' : ''; }
+
+  // Procedure rows
+  var procRows = (d.proc||[]).map(function(p,i){
+    var dec = p[4]||''; var yes=p[5]||''; var no=p[6]||'';
+    var decStr = dec + (yes?' (Yes→'+yes+')':'') + (no?' (No→'+no+')':'');
+    return '<tr>'
+      +'<td style="text-align:center;font-weight:700;background:#94FFA1;color:#060A06;border:1px solid #ccc;padding:4px 6px;font-size:11px;">'+(i+1)+'</td>'
+      +'<td style="border:1px solid #ccc;padding:4px 6px;font-size:11px;">'+escHTML(p[0]||'')+'</td>'
+      +'<td style="border:1px solid #ccc;padding:4px 6px;font-size:11px;">'+escHTML(p[1]||'')+'</td>'
+      +'<td style="border:1px solid #ccc;padding:4px 6px;font-size:11px;">'+escHTML(p[2]||'')+'</td>'
+      +'<td style="border:1px solid #ccc;padding:4px 6px;font-size:11px;">'+escHTML(decStr)+'</td>'
+    +'</tr>';
+  }).join('');
+
+  // Responsibility rows
+  var respRows = (d.resp||[]).map(function(r){
+    return '<tr><td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(r[0]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(r[1]||'')+'</td></tr>';
+  }).join('');
+
+  // KPI rows
+  var kpiRows = (d.kpi||[]).map(function(k){
+    return '<tr><td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(k[0]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(k[1]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(k[2]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(k[3]||'')+'</td></tr>';
+  }).join('');
+
+  // Revision rows
+  var revRows = (d.rev||[]).map(function(r){
+    return '<tr><td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(r[0]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(r[1]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(r[2]||'')+'</td>'
+          +'<td style="border:1px solid #ccc;padding:4px 8px;font-size:11px;">'+escHTML(r[3]||'')+'</td></tr>';
+  }).join('');
+
+  // Safety & docs lists
+  var safetyList = (d.safety||[]).filter(Boolean).map(function(s){ return '<li style="font-size:11px;margin-bottom:3px;">'+escHTML(s)+'</li>'; }).join('');
+  var docsList   = (d.docs||[]).filter(Boolean).map(function(s){ return '<li style="font-size:11px;margin-bottom:3px;">'+escHTML(s)+'</li>'; }).join('');
+
+  // Sign-off approval rows
+  function approvalRow(label, pos, signoff) {
+    var signed = signoff && signoff.signed;
+    return '<tr>'
+      +'<td style="border:1px solid #ccc;padding:5px 8px;font-size:11px;font-weight:700;">'+escHTML(label)+'</td>'
+      +'<td style="border:1px solid #ccc;padding:5px 8px;font-size:11px;">'+escHTML(pos)+'</td>'
+      +'<td style="border:1px solid #ccc;padding:5px 8px;font-size:11px;">'+(signed?'✓ '+escHTML(signoff.name||''):'')+'</td>'
+      +'<td style="border:1px solid #ccc;padding:5px 8px;font-size:11px;">'+(signed?escHTML(signoff.date||''):'')+'</td>'
+    +'</tr>';
+  }
+
+  var html = '<div style="font-family:Arial,sans-serif;color:#1a1a1a;padding:0;">'
+
+    // Status banner (DRAFT or CONTROLLED COPY)
+    +'<div style="border:3px solid '+bannerColor+';color:'+bannerColor+';text-align:center;padding:7px 12px;font-size:16px;font-weight:900;letter-spacing:5px;margin-bottom:14px;border-radius:4px;">'+bannerText+'</div>'
+
+    // Header bar
+    +'<div style="background:'+GREEN+';padding:12px 18px;display:flex;align-items:center;margin-bottom:14px;border-radius:4px;">'
+      +'<div style="color:'+GRN_TXT+';font-size:22px;font-weight:900;letter-spacing:3px;font-family:Arial,sans-serif;">LOCAD</div>'
+      +'<div style="margin-left:auto;text-align:right;">'
+        +'<div style="color:#fff;font-size:11px;font-weight:700;letter-spacing:1px;">STANDARD OPERATING PROCEDURE</div>'
+        +'<div style="color:#aaa;font-size:9px;margin-top:2px;">'+escHTML(f['h_docid']||'')+' | '+escHTML(f['h_title']||'')+' | v. '+escHTML(f['h_version']||'1.0')+'</div>'
+      +'</div>'
+    +'</div>'
+
+    // Info table
+    +'<table style="width:100%;border-collapse:collapse;margin-bottom:14px;">'
+      +row('Document Title',  f['h_title'])
+      +row('Document ID',     f['h_docid'])
+      +row('Version',         f['h_version'])
+      +row('Effective Date',  f['h_effdate'])
+      +row('Review Date',     f['h_revdate'])
+      +row('Owner',           f['h_owner'])
+    +'</table>'
+
+    // 1. Purpose
+    +h2('1. Purpose')
+    +para(f['s_purpose'])
+
+    // 2. Scope
+    +h2('2. Scope')
+    +para(f['s_scope_desc'])
+    +(d.scopeRoles&&d.scopeRoles.filter(Boolean).length ? '<ul style="margin:4px 0 0 16px;">'+d.scopeRoles.filter(Boolean).map(function(s){ return '<li style="font-size:11px;margin-bottom:2px;">'+escHTML(s)+'</li>'; }).join('')+'</ul>' : '')
+
+    // 3. Responsibilities
+    +h2('3. Responsibilities')
+    +'<table style="width:100%;border-collapse:collapse;margin-bottom:4px;">'
+      +hdrRow(['Role','Responsibilities'])
+      +respRows
+    +'</table>'
+
+    // 4. Procedure
+    +h2('4. Procedure')
+    +'<table style="width:100%;border-collapse:collapse;margin-bottom:4px;">'
+      +hdrRow(['Step','Sub-Stage','Actions Required','Responsible','Decision'])
+      +procRows
+    +'</table>'
+
+    // 5. Safety
+    +h2('5. Safety and Control Measures')
+    +(safetyList ? '<ul style="margin:4px 0 0 16px;">'+safetyList+'</ul>' : '<p style="font-size:11px;color:#888;">—</p>')
+
+    // 6. KPIs
+    +h2('6. KPIs')
+    +'<table style="width:100%;border-collapse:collapse;margin-bottom:4px;">'
+      +hdrRow(['Metric','SLA','Calculation','Tracked Via'])
+      +kpiRows
+    +'</table>'
+
+    // 7. Supporting Documentation
+    +h2('7. Supporting Documentation')
+    +(docsList ? '<ul style="margin:4px 0 0 16px;">'+docsList+'</ul>' : '<p style="font-size:11px;color:#888;">—</p>')
+
+    // Revision History
+    +h2('Revision History')
+    +'<table style="width:100%;border-collapse:collapse;margin-bottom:4px;">'
+      +hdrRow(['Version','Date','Author','Description of Changes'])
+      +revRows
+    +'</table>'
+
+    // Document Approval
+    +h2('Document Approval')
+    +'<table style="width:100%;border-collapse:collapse;">'
+      +hdrRow(['','Position','Signature','Date'])
+      +approvalRow('Prepared by',                    f['ap_prep']||'', null)
+      +approvalRow('Reviewed by (Line Manager)',      f['ap_rev']||'',  so.line_manager)
+      +approvalRow('Approved by (Department Head)',   f['ap_app1']||'', so.approver1)
+      +(f['ap_app2'] ? approvalRow('Approved by (Country Head)', f['ap_app2']||'', so.approver2) : '')
+      +approvalRow('Reviewed by (Document Controller)', 'Document Controller', so.dc)
+    +'</table>'
+
+  +'</div>';
+
+  var wrapper = document.createElement('div');
+  wrapper.innerHTML = html;
+  wrapper.style.cssText = 'position:absolute;left:-9999px;top:0;width:750px;';
+  document.body.appendChild(wrapper);
+
+  var filename = (f['h_title']||'SOP').replace(/[^a-zA-Z0-9\s]/g,'').trim().replace(/\s+/g,'_')
+               + '_v'+(f['h_version']||'1.0')+'_CONTROLLED.pdf';
+  try {
+    await html2pdf().set({
+      margin: 12,
+      filename: filename,
+      image: { type:'jpeg', quality:0.97 },
+      html2canvas: { scale:2, useCORS:true, logging:false },
+      jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
+    }).from(wrapper.firstChild).save();
+  } finally {
+    document.body.removeChild(wrapper);
+  }
+}
+
+async function generateSOP() {
+  // Approved → Controlled Copy PDF only
+  if (wfState.status === 'approved') {
+    var btn0=el('gen-btn'); btn0.textContent='Generating PDF…'; btn0.disabled=true;
+    try { await generateControlledPDF(); } catch(e){ alert('PDF error: '+e.message); }
+    finally { updateGenButton(); btn0.disabled=false; }
+    return;
+  }
+  // All other statuses → DOCX with DRAFT banner
+  var btn=el('gen-btn');
+  btn.textContent='Generating…'; btn.disabled=true;
+  try {
+    var D=window.docx;
+    var Document=D.Document, Paragraph=D.Paragraph, Table=D.Table, TableRow=D.TableRow,
+        TableCell=D.TableCell, TextRun=D.TextRun, AlignmentType=D.AlignmentType,
+        WidthType=D.WidthType, Packer=D.Packer, BorderStyle=D.BorderStyle,
+        ShadingType=D.ShadingType, LevelFormat=D.LevelFormat,
+        ImageRun=D.ImageRun, TabStopType=D.TabStopType,
+        PageBreak=D.PageBreak,
+        HorizontalPositionRelativeFrom=D.HorizontalPositionRelativeFrom,
+        VerticalPositionRelativeFrom=D.VerticalPositionRelativeFrom;
+
+    // Collect
+    var title    =el('h_title').value.trim()     ||'Untitled SOP';
+    var docid    =el('h_docid').value.trim()     ||'';
+    var version  =el('h_version').value.trim()   ||'1.0';
+    var effdate  =el('h_effdate').value          ||'';
+    var revdate  =el('h_revdate').value          ||'';
+    var owner    =el('h_owner').value.trim()     ||'';
+    var purpose  =el('s_purpose').value.trim()   ||'';
+    var scopeDesc=el('s_scope_desc').value.trim()||'';
+    var scopeRoles=collectList('scope_roles_list');
+    var resps    =collectTableRows('resp_body',['role','responsibilities']);
+    var procs    =collectTableRows('proc_body',['subStage','actions','responsible','decision','yesStep','noStep','exception']);
+    var safety   =collectList('safety_list');
+    var kpis     =collectTableRows('kpi_body', ['metric','sla','calculation','trackedVia']);
+    var docs     =collectList('docs_list');
+    var revisions=collectTableRows('rev_body', ['version','date','author','description']);
+    var ap={ prep:el('ap_prep').value.trim(), rev:el('ap_rev').value.trim(), app1:el('ap_app1').value.trim(), app2:el('ap_app2').value.trim() };
+
+    var BDR ={style:BorderStyle.SINGLE,size:4,color:'AAAAAA'};
+    var BDRS={top:BDR,bottom:BDR,left:BDR,right:BDR};
+    var CM  ={top:80,bottom:80,left:120,right:120};
+
+    function mkCell(text,opts) {
+      opts=opts||{};
+      return new TableCell({
+        children:[new Paragraph({
+          alignment:opts.align||AlignmentType.LEFT,
+          children:[new TextRun({text:String(text||''),bold:opts.bold||false,size:opts.size||22,font:'Space Grotesk',color:opts.color||T.BODY_CLR})]
+        })],
+        shading:opts.fill?{type:ShadingType.CLEAR,color:'auto',fill:opts.fill}:undefined,
+        borders:BDRS, margins:CM,
+        width:opts.w?{size:opts.w,type:WidthType.DXA}:undefined,
+      });
+    }
+
+    // Info table: dark left column (green text), white right column
+    function infoRow(label,value) {
+      return new TableRow({children:[
+        mkCell(label,{bold:true,color:T.GREEN_TXT,fill:T.BLACK,w:T.W_INFO[0]}),
+        mkCell(value,{w:T.W_INFO[1]})
+      ]});
+    }
+
+    // Standard table header: dark fill, green text
+    function thead(cols,widths) {
+      return new TableRow({tableHeader:true,children:cols.map(function(c,i){
+        return mkCell(c,{bold:true,color:T.GREEN_TXT,fill:T.BLACK,w:widths[i]});
+      })});
+    }
+
+    function mkTable(cols,widths,rows) {
+      return new Table({
+        width:{size:widths.reduce(function(a,b){return a+b;},0),type:WidthType.DXA},
+        columnWidths:widths,
+        rows:[thead(cols,widths)].concat(rows)
+      });
+    }
+
+    // Heading: 14pt (28 half-pts), bold
+    function h1(text) {
+      return new Paragraph({spacing:{before:240,after:120},children:[new TextRun({text:text,bold:true,size:28,font:'Space Grotesk',color:T.HEAD_CLR})]});
+    }
+    // Body: 11pt (22 half-pts)
+    function body(text) {
+      return new Paragraph({spacing:{after:100},children:[new TextRun({text:String(text||''),size:22,font:'Space Grotesk',color:T.BODY_CLR})]});
+    }
+    function blt(text) {
+      return new Paragraph({spacing:{after:80},numbering:{reference:'bullets',level:0},children:[new TextRun({text:String(text||''),size:22,font:'Space Grotesk',color:T.BODY_CLR})]});
+    }
+    function sp() { return new Paragraph({spacing:{after:160},children:[]}); }
+
+    // ── Tables ──
+    var infoTable=new Table({
+      width:{size:9360,type:WidthType.DXA}, columnWidths:T.W_INFO,
+      rows:[infoRow('Document Title',title),infoRow('Document ID',docid),infoRow('Version',version),infoRow('Effective Date',effdate),infoRow('Review Date',revdate),infoRow('Owner',owner)]
+    });
+
+    var respTable=resps.length?mkTable(['Role','Responsibilities'],T.W_RESP,resps.map(function(r){
+      return new TableRow({children:[mkCell(r.role,{bold:true,w:T.W_RESP[0]}),mkCell(r.responsibilities,{w:T.W_RESP[1]})]});
+    })):null;
+
+    var procTable=procs.length?mkTable(['Step','Sub-Stage','Actions Required','Responsible','Decision'],T.W_PROC,procs.map(function(p,i){
+      return new TableRow({children:[
+        mkCell(String(i+1),{bold:true,align:AlignmentType.CENTER,fill:T.GREEN_STEP,color:T.HEAD_CLR,w:T.W_PROC[0]}),
+        mkCell(p.subStage,{w:T.W_PROC[1]}),mkCell(p.actions,{w:T.W_PROC[2]}),mkCell(p.responsible,{w:T.W_PROC[3]}),mkCell((function(){ if(!p.decision) return ''; var parts=[]; if(p.yesStep) parts.push('If Yes → Step '+p.yesStep); if(p.noStep) parts.push('If No → Step '+p.noStep); return p.decision+(parts.length?' ('+parts.join(' / ')+')':''); })()  ,{w:T.W_PROC[4]})
+      ]});
+    })):null;
+
+    var kpiTable=kpis.length?mkTable(['Metric','SLA','Calculation','Tracked Via'],T.W_KPI,kpis.map(function(k,i){
+      var alt=i%2===1?T.GREEN_ALT:null;
+      return new TableRow({children:[mkCell(k.metric,{fill:alt,w:T.W_KPI[0]}),mkCell(k.sla,{fill:alt,w:T.W_KPI[1]}),mkCell(k.calculation,{fill:alt,w:T.W_KPI[2]}),mkCell(k.trackedVia,{fill:alt,w:T.W_KPI[3]})]});
+    })):null;
+
+    var revTable=revisions.length?mkTable(['Version','Date','Author','Description of Changes'],T.W_REV,revisions.map(function(r){
+      return new TableRow({children:[mkCell(r.version,{w:T.W_REV[0]}),mkCell(r.date,{w:T.W_REV[1]}),mkCell(r.author,{w:T.W_REV[2]}),mkCell(r.description,{w:T.W_REV[3]})]});
+    })):null;
+
+    var apRows=[
+      new TableRow({children:[mkCell('Prepared by',{bold:true,w:T.W_APPR[0]}),mkCell(ap.prep,{w:T.W_APPR[1]}),mkCell('',{w:T.W_APPR[2]}),mkCell('',{w:T.W_APPR[3]})]}),
+      new TableRow({children:[mkCell('Reviewed by (Line Manager)',{bold:true,w:T.W_APPR[0]}),mkCell(ap.rev, {w:T.W_APPR[1]}),mkCell('',{w:T.W_APPR[2]}),mkCell('',{w:T.W_APPR[3]})]}),
+      new TableRow({children:[mkCell('Approved by (Department Head)',{bold:true,w:T.W_APPR[0]}),mkCell(ap.app1,{w:T.W_APPR[1]}),mkCell('',{w:T.W_APPR[2]}),mkCell('',{w:T.W_APPR[3]})]})
+    ];
+    if(ap.app2 && ap.app2.trim()){
+      apRows.push(new TableRow({children:[mkCell('Approved by (Country Head)',{bold:true,w:T.W_APPR[0]}),mkCell(ap.app2,{w:T.W_APPR[1]}),mkCell('',{w:T.W_APPR[2]}),mkCell('',{w:T.W_APPR[3]})]}));
+    }
+    var apTable=mkTable(['','Position','Signature','Date'],T.W_APPR,apRows);
+
+    // ── DRAFT watermark (renders diagonally behind every page via header) ──
+    var wmCanvas = document.createElement('canvas');
+    wmCanvas.width=700; wmCanvas.height=400;
+    var wmCtx=wmCanvas.getContext('2d');
+    wmCtx.save();
+    wmCtx.translate(350,200);
+    wmCtx.rotate(-Math.PI/5); // ~36° diagonal
+    wmCtx.globalAlpha=0.13;
+    wmCtx.font='bold 130px Arial';
+    wmCtx.fillStyle='#B45309';
+    wmCtx.textAlign='center';
+    wmCtx.textBaseline='middle';
+    wmCtx.fillText('DRAFT',0,0);
+    wmCtx.restore();
+    var wmData=base64ToUint8Array(wmCanvas.toDataURL('image/png').replace('data:image/png;base64,',''));
+
+    // ── Build body ──
+    var ch=[];
+    ch.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:40},children:[new TextRun({text:title,bold:true,size:36,font:'Space Grotesk',color:T.HEAD_CLR})]}));
+    ch.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{after:240},children:[new TextRun({text:'Standard Operating Procedure',size:24,font:'Space Grotesk',color:'444444'})]}));
+    ch.push(infoTable); ch.push(sp());
+
+    ch.push(h1('1. Purpose')); ch.push(body(purpose)); ch.push(sp());
+
+    ch.push(h1('2. Scope')); ch.push(body(scopeDesc));
+    if(scopeRoles.length){ ch.push(body('The scope includes:')); scopeRoles.forEach(function(r){ch.push(blt(r));}); }
+    ch.push(sp());
+
+    ch.push(h1('3. Responsibilities'));
+    ch.push(body('The following roles share responsibility for executing this procedure:'));
+    if(respTable) ch.push(respTable); ch.push(sp());
+
+    ch.push(h1('4. Procedure'));
+    if(procTable) ch.push(procTable);
+    ch.push(sp());
+    // Embed flowchart — on its own page(s), scaled to fit content width
+    drawFlowchart();
+    var fc=el('flowchart-canvas');
+    var maxFcW=580;  // px — safe content width (≈6 inches at 96dpi)
+    var maxFcH=820;  // px — safe content height per page (≈8.5in minus margins)
+    var fcScale=Math.min(1,maxFcW/fc.width);
+    var fcW=Math.round(fc.width*fcScale);
+    var fcHTotalPx=Math.round(fc.height*fcScale);
+    ch.push(new Paragraph({children:[new PageBreak()]}));
+    if(fcHTotalPx<=maxFcH){
+      // Fits on a single page
+      var fcB64=fc.toDataURL('image/png').replace('data:image/png;base64,','');
+      ch.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:120,after:120},children:[new ImageRun({data:base64ToUint8Array(fcB64),transformation:{width:fcW,height:fcHTotalPx}})]}));
+    } else {
+      // Too tall — slice into multiple pages
+      var sliceSrcH=Math.round(maxFcH/fcScale); // slice height in original canvas pixels
+      var numSlices=Math.ceil(fc.height/sliceSrcH);
+      for(var si=0;si<numSlices;si++){
+        var srcY=si*sliceSrcH;
+        var srcH=Math.min(sliceSrcH,fc.height-srcY);
+        var sliceC=document.createElement('canvas');
+        sliceC.width=fc.width; sliceC.height=srcH;
+        sliceC.getContext('2d').drawImage(fc,0,srcY,fc.width,srcH,0,0,fc.width,srcH);
+        var sB64=sliceC.toDataURL('image/png').replace('data:image/png;base64,','');
+        var sH=Math.round(srcH*fcScale);
+        ch.push(new Paragraph({alignment:AlignmentType.CENTER,spacing:{before:60,after:60},children:[new ImageRun({data:base64ToUint8Array(sB64),transformation:{width:fcW,height:sH}})]}));
+        if(si<numSlices-1) ch.push(new Paragraph({children:[new PageBreak()]}));
+      }
+    }
+    ch.push(new Paragraph({children:[new PageBreak()]}));
+
+    ch.push(h1('5. Safety and Control Measures'));
+    ch.push(body('All personnel must adhere to the following safety and control requirements throughout the process:'));
+    safety.forEach(function(s){ch.push(blt(s));}); ch.push(sp());
+
+    ch.push(h1('6. Key Performance Indicators (KPIs)'));
+    ch.push(body('Performance of the process is monitored through the following KPIs:'));
+    if(kpiTable) ch.push(kpiTable); ch.push(sp());
+
+    ch.push(h1('7. Supporting Documentation'));
+    ch.push(body('The following documents must be collected, reviewed, and filed as part of this procedure:'));
+    docs.forEach(function(d){ch.push(blt(d));});
+    ch.push(body("All documents must be filed in the WMS and retained per the company's document retention policy."));
+    ch.push(sp());
+
+    ch.push(new Paragraph({spacing:{before:160,after:80},children:[new TextRun({text:'REVISION HISTORY',bold:true,size:28,font:'Space Grotesk',color:T.HEAD_CLR})]}));
+    if(revTable) ch.push(revTable); ch.push(sp());
+
+    ch.push(new Paragraph({spacing:{before:160,after:80},children:[new TextRun({text:'DOCUMENT APPROVAL',bold:true,size:28,font:'Space Grotesk',color:T.HEAD_CLR})]}));
+    ch.push(apTable);
+
+    var Header=D.Header, Footer=D.Footer, PageNumber=D.PageNumber;
+
+    var logoData = base64ToUint8Array(LOGO_B64);
+
+    var doc=new Document({
+      numbering:{config:[{reference:'bullets',levels:[{level:0,format:LevelFormat.BULLET,text:'•',alignment:AlignmentType.LEFT,style:{paragraph:{indent:{left:720,hanging:360}}}}]}]},
+      styles:{default:{document:{run:{font:'Space Grotesk',size:22,color:T.BODY_CLR}},paragraph:{run:{font:'Space Grotesk'}}}},
+      sections:[{
+        properties:{page:{size:{width:12240,height:15840},margin:{top:2016,right:1440,bottom:1440,left:1440,header:720}}},
+        headers:{default:new Header({children:[
+          new Paragraph({
+            indent:{left:2200},
+            spacing:{before:0,after:0},
+            children:[
+              new ImageRun({
+                data:logoData,
+                transformation:{width:817,height:127},
+                floating:{
+                  horizontalPosition:{relative:HorizontalPositionRelativeFrom.PAGE,offset:0},
+                  verticalPosition:{relative:VerticalPositionRelativeFrom.PAGE,offset:0},
+                  behindDocument:true,allowOverlap:true,
+                  wrap:{type:D.TextWrappingType?D.TextWrappingType.NONE:0}
+                }
+              }),
+              // DRAFT watermark — floats diagonally behind every page
+              new ImageRun({
+                data:wmData,
+                transformation:{width:700,height:400},
+                floating:{
+                  horizontalPosition:{relative:HorizontalPositionRelativeFrom.PAGE,offset:553218},
+                  verticalPosition:{relative:VerticalPositionRelativeFrom.PAGE,offset:3200000},
+                  behindDocument:true,allowOverlap:true,
+                  wrap:{type:D.TextWrappingType?D.TextWrappingType.NONE:0}
+                }
+              }),
+              new TextRun({text:'STANDARD OPERATING PROCEDURE',bold:true,size:24,font:'Space Grotesk',color:'1A1A1A'})
+            ]}),
+          new Paragraph({indent:{left:2200},spacing:{after:0},children:[
+            new TextRun({text:docid+' | '+title+' | v. '+version,size:20,font:'Space Grotesk',color:'1A1A1A'})
+          ]})
+        ]})},
+        footers:{default:new Footer({children:[new Paragraph({
+          border:{top:{style:BorderStyle.SINGLE,size:6,color:'6EF279',space:4}},
+          tabStops:[{type:TabStopType.RIGHT,position:9360}],
+          children:[
+            new TextRun({text:'CONFIDENTIAL – INTERNAL USE ONLY',font:'Arial',size:16,color:'555555'}),
+            new TextRun({text:'\t',font:'Arial',size:16,color:'555555'}),
+            new TextRun({text:'Page ',font:'Arial',size:16,color:'555555'}),
+            new TextRun({children:[PageNumber.CURRENT],font:'Arial',size:16,color:'555555'}),
+          ]
+        })]})},
+        children:ch
+      }]
+    });
+
+    var blob=await Packer.toBlob(doc);
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=title.replace(/[^a-zA-Z0-9\s]/g,'').trim().replace(/\s+/g,'_')+'_SOP_v'+version+'.docx';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch(err) {
+    alert('Error: '+err.message); console.error(err);
+  } finally {
+    btn.textContent='⚡ Generate SOP (.docx)'; btn.disabled=false;
+  }
+}
+
+// ── Flowchart ──
+var _flowTimer=null;
+function scheduleFlowchart(){ clearTimeout(_flowTimer); _flowTimer=setTimeout(drawFlowchart,200); }
+
+// ── Flowchart manual-edit state ──────────────────────────────────────────────
+var _fcManualPos={};   // {n:{cx,cy}} — box-center positions in manual mode
+var _fcEditMode=false;
+var _fcDrag=null;      // active drag: {n,ox,oy,mx0,my0}
+var _fcBounds=[];      // [{n,x1,y1,x2,y2,cx,cy}] populated each draw — for hit testing
+
+function toggleFCEditMode(){
+  _fcEditMode=!_fcEditMode;
+  var btn=el('fc-edit-btn'), rbtn=el('fc-reset-btn');
+  if(_fcEditMode){
+    // Seed manual positions from last auto-layout bounds
+    _fcBounds.forEach(function(b){
+      if(!_fcManualPos[b.n]) _fcManualPos[b.n]={cx:b.cx,cy:b.cy};
+    });
+    btn.textContent='✓ Done'; btn.style.background='#2d8a3e'; btn.style.color='#fff';
+    btn.style.border='1px solid #2d8a3e';
+    rbtn.style.display='';
+    el('flowchart-canvas').style.cursor='grab';
+    el('card-hint-fc').textContent='Drag any step to reposition · arrows update automatically';
+  } else {
+    btn.textContent='✏️ Edit Layout'; btn.style.background=''; btn.style.color=''; btn.style.border='';
+    el('flowchart-canvas').style.cursor='';
+    el('card-hint-fc').textContent='Live preview · auto-generated from steps above · included in .docx';
+  }
+  drawFlowchart();
+}
+
+function resetFCLayout(){
+  if(!confirm('Reset flowchart to automatic layout? Your manual positions will be lost.')) return;
+  _fcManualPos={};
+  _fcEditMode=false;
+  var btn=el('fc-edit-btn');
+  btn.textContent='✏️ Edit Layout'; btn.style.background=''; btn.style.color=''; btn.style.border='';
+  el('fc-reset-btn').style.display='none';
+  el('flowchart-canvas').style.cursor='';
+  el('card-hint-fc').textContent='Live preview · auto-generated from steps above · included in .docx';
+  drawFlowchart();
+}
+
+function initFCDragEvents(){
+  var canvas=el('flowchart-canvas');
+  if(!canvas||canvas._fcDragInit) return;
+  canvas._fcDragInit=true;
+
+  function canvasXY(e){
+    var r=canvas.getBoundingClientRect();
+    var sx=canvas.width/r.width, sy=canvas.height/r.height;
+    var cx=e.touches?e.touches[0].clientX:e.clientX;
+    var cy_=e.touches?e.touches[0].clientY:e.clientY;
+    return{x:(cx-r.left)*sx,y:(cy_-r.top)*sy};
+  }
+  function hitNode(mx,my){
+    for(var i=_fcBounds.length-1;i>=0;i--){
+      var b=_fcBounds[i];
+      if(mx>=b.x1&&mx<=b.x2&&my>=b.y1&&my<=b.y2) return b;
+    }
+    return null;
+  }
+  canvas.addEventListener('mousedown',function(e){
+    if(!_fcEditMode) return;
+    var p=canvasXY(e), nd=hitNode(p.x,p.y);
+    if(nd){
+      var mp=_fcManualPos[nd.n]||{cx:nd.cx,cy:nd.cy};
+      _fcDrag={n:nd.n,ox:mp.cx,oy:mp.cy,mx0:p.x,my0:p.y};
+      canvas.style.cursor='grabbing'; e.preventDefault();
+    }
+  });
+  canvas.addEventListener('mousemove',function(e){
+    if(!_fcEditMode) return;
+    var p=canvasXY(e);
+    if(_fcDrag){
+      _fcManualPos[_fcDrag.n]={
+        cx:Math.max(145,_fcDrag.ox+(p.x-_fcDrag.mx0)),
+        cy:Math.max(80,_fcDrag.oy+(p.y-_fcDrag.my0))
+      };
+      drawFlowchart();
+    } else {
+      canvas.style.cursor=hitNode(p.x,p.y)?'grab':'default';
+    }
+  });
+  canvas.addEventListener('mouseup',function(){ if(_fcDrag){_fcDrag=null; canvas.style.cursor='grab';} });
+  canvas.addEventListener('mouseleave',function(){ _fcDrag=null; });
+  canvas.addEventListener('touchstart',function(e){
+    if(!_fcEditMode) return;
+    var p=canvasXY(e), nd=hitNode(p.x,p.y);
+    if(nd){
+      var mp=_fcManualPos[nd.n]||{cx:nd.cx,cy:nd.cy};
+      _fcDrag={n:nd.n,ox:mp.cx,oy:mp.cy,mx0:p.x,my0:p.y};
+      e.preventDefault();
+    }
+  },{passive:false});
+  canvas.addEventListener('touchmove',function(e){
+    if(!_fcEditMode||!_fcDrag) return;
+    var p=canvasXY(e);
+    _fcManualPos[_fcDrag.n]={
+      cx:Math.max(145,_fcDrag.ox+(p.x-_fcDrag.mx0)),
+      cy:Math.max(80,_fcDrag.oy+(p.y-_fcDrag.my0))
+    };
+    drawFlowchart(); e.preventDefault();
+  },{passive:false});
+  canvas.addEventListener('touchend',function(){ _fcDrag=null; });
+}
+
+function drawFlowchartManual(canvas,ctx,steps){
+  var RECTW=270,RECTH=60,DIAH=66,DIAW=240,OVALH=38,OVALW=140,ARR=26;
+  var BK='#0A0A0A',GR='#94FFA1',WH='#FFFFFF',GY='#777777',RD='#e05050',GN='#2d8a3e';
+  var stepMap={};
+  steps.forEach(function(s){stepMap[s.n]=s;});
+
+  // Ensure every step has a position (fallback: vertical stack at center)
+  var autoY=100;
+  steps.forEach(function(s){
+    if(!_fcManualPos[s.n]){
+      _fcManualPos[s.n]={cx:350,cy:autoY+RECTH/2};
+      autoY+=RECTH+(s.dec?DIAH+ARR*2:0)+ARR+30;
+    }
+  });
+
+  // Compute canvas size from all node positions
+  var maxCX=700,maxBotY=200;
+  steps.forEach(function(s){
+    var p=_fcManualPos[s.n];
+    maxCX=Math.max(maxCX,p.cx+RECTW/2+50);
+    maxBotY=Math.max(maxBotY,p.cy+RECTH/2+(s.dec?ARR+DIAH:0));
+  });
+  var CW=maxCX, CH=maxBotY+OVALH+80;
+  canvas.width=CW; canvas.height=CH;
+  ctx.clearRect(0,0,CW,CH);
+
+  function P(n){return _fcManualPos[n];}
+
+  // ── Bezier arrow helper ──────────────────────────────────────────
+  function bezArr(x1,y1,x2,y2,color,lbl,lblRight){
+    var cpy=Math.abs(y2-y1)*0.45;
+    ctx.beginPath(); ctx.moveTo(x1,y1);
+    ctx.bezierCurveTo(x1,y1+cpy,x2,y2-cpy,x2,y2);
+    ctx.strokeStyle=color||GY; ctx.lineWidth=1.5; ctx.stroke();
+    var ang=Math.atan2(y2-(y2-cpy),x2-x2);
+    ang=Math.atan2((y2)-(y2-cpy),(x2)-(x2)); // tangent at end
+    // Simple downward arrowhead
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-5,y2-9); ctx.lineTo(x2+5,y2-9); ctx.closePath();
+    ctx.fillStyle=color||GY; ctx.fill();
+    if(lbl){
+      ctx.fillStyle=color; ctx.font='bold 9px "Space Grotesk",Arial,sans-serif';
+      ctx.textAlign=lblRight?'left':'right';
+      ctx.fillText(lbl,(x1+x2)/2+(lblRight?6:-6),(y1+y2)/2);
+    }
+  }
+  // Arrow that can go in any direction (for NO branches going sideways)
+  function anyArr(x1,y1,x2,y2,color,lbl){
+    var dx=x2-x1, dy=y2-y1;
+    var cpx1=x1+dx*0.1, cpy1=y1+dy*0.5;
+    var cpx2=x2-dx*0.1, cpy2=y2-dy*0.5;
+    ctx.beginPath(); ctx.moveTo(x1,y1);
+    ctx.bezierCurveTo(cpx1,cpy1,cpx2,cpy2,x2,y2);
+    ctx.strokeStyle=color||GY; ctx.lineWidth=1.5; ctx.stroke();
+    var ang=Math.atan2(y2-cpy2,x2-cpx2);
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-8*Math.cos(ang-0.4),y2-8*Math.sin(ang-0.4));
+    ctx.lineTo(x2-8*Math.cos(ang+0.4),y2-8*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fillStyle=color||GY; ctx.fill();
+    if(lbl){
+      ctx.fillStyle=color; ctx.font='bold 9px "Space Grotesk",Arial,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(lbl,(x1+x2)/2,(y1+y2)/2-10);
+    }
+  }
+
+  // ── Draw arrows (behind nodes) ───────────────────────────────────
+  steps.forEach(function(s,idx){
+    var p=P(s.n);
+    if(s.dec){
+      var diaCY=p.cy+RECTH/2+ARR+DIAH/2;
+      // Box → diamond stem
+      ctx.beginPath(); ctx.moveTo(p.cx,p.cy+RECTH/2); ctx.lineTo(p.cx,diaCY-DIAH/2);
+      ctx.strokeStyle=GY; ctx.lineWidth=1.5; ctx.stroke();
+      // YES: diamond bottom → yesStep or next sequential
+      var yN=s.yesStep&&P(s.yesStep)?s.yesStep:(idx+1<steps.length?steps[idx+1].n:0);
+      if(yN&&P(yN)){
+        var yp=P(yN);
+        anyArr(p.cx,diaCY+DIAH/2,yp.cx,yp.cy-RECTH/2,GN,'YES');
+      }
+      // NO: diamond right vertex → noStep
+      if(s.noStep&&P(s.noStep)){
+        var np=P(s.noStep);
+        anyArr(p.cx+DIAW/2,diaCY,np.cx,np.cy-RECTH/2,RD,'NO');
+      }
+    } else {
+      var nxtN=s.yesStep&&P(s.yesStep)?s.yesStep:(idx+1<steps.length?steps[idx+1].n:0);
+      if(nxtN&&P(nxtN)){
+        var nP=P(nxtN);
+        anyArr(p.cx,p.cy+RECTH/2,nP.cx,nP.cy-RECTH/2,GY);
+      }
+    }
+  });
+
+  // ── START oval ───────────────────────────────────────────────────
+  var s0=steps.length?steps[0]:null;
+  var startCX=s0?P(s0.n).cx:CW/2;
+  var startCY=s0?P(s0.n).cy-RECTH/2-ARR-OVALH/2:30;
+  ctx.beginPath(); ctx.ellipse(startCX,startCY,OVALW/2,OVALH/2,0,0,2*Math.PI);
+  ctx.fillStyle=BK; ctx.fill(); ctx.strokeStyle=GY; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle=GR; ctx.font='bold 12px "Space Grotesk",Arial,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('START',startCX,startCY);
+  if(s0){
+    var p0=P(s0.n);
+    anyArr(startCX,startCY+OVALH/2,p0.cx,p0.cy-RECTH/2,GY);
+  }
+
+  // ── Draw step boxes ──────────────────────────────────────────────
+  _fcBounds=[];
+  steps.forEach(function(s){
+    var p=P(s.n);
+    var rx=p.cx-RECTW/2, ry=p.cy-RECTH/2;
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,0.07)'; ctx.fillRect(rx+3,ry+3,RECTW,RECTH);
+    // Box fill
+    ctx.fillStyle=BK;
+    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(rx,ry,RECTW,RECTH,8);else ctx.rect(rx,ry,RECTW,RECTH);
+    ctx.fill();
+    // Dashed green border = draggable hint
+    ctx.setLineDash([5,3]); ctx.strokeStyle='#94FFA1'; ctx.lineWidth=1.5;
+    ctx.beginPath(); if(ctx.roundRect)ctx.roundRect(rx,ry,RECTW,RECTH,8);else ctx.rect(rx,ry,RECTW,RECTH);
+    ctx.stroke(); ctx.setLineDash([]);
+    // Drag-handle dots
+    for(var di=0;di<3;di++){
+      ctx.beginPath(); ctx.arc(rx+RECTW-13,ry+16+di*12,2.5,0,2*Math.PI);
+      ctx.fillStyle='rgba(148,255,161,0.55)'; ctx.fill();
+    }
+    // Badge
+    ctx.fillStyle=GR; ctx.beginPath(); ctx.arc(rx+25,p.cy,13,0,2*Math.PI); ctx.fill();
+    ctx.fillStyle=BK; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(s.n,rx+25,p.cy);
+    // Label
+    ctx.fillStyle=WH; ctx.font='11px "Space Grotesk",Arial,sans-serif'; ctx.textAlign='left';
+    var lbl=(s.sub||s.act||s.resp||'');
+    ctx.fillText(lbl.length>33?lbl.substring(0,33)+'…':lbl,rx+46,p.cy);
+    // Record hit bounds
+    _fcBounds.push({n:s.n,x1:rx,y1:ry,x2:rx+RECTW,y2:ry+RECTH,cx:p.cx,cy:p.cy});
+    // Diamond
+    if(s.dec){
+      var diaCY=p.cy+RECTH/2+ARR+DIAH/2, hw=DIAW/2, hh=DIAH/2;
+      ctx.beginPath();
+      ctx.moveTo(p.cx,diaCY-hh); ctx.lineTo(p.cx+hw,diaCY);
+      ctx.lineTo(p.cx,diaCY+hh); ctx.lineTo(p.cx-hw,diaCY); ctx.closePath();
+      ctx.fillStyle=GR; ctx.fill(); ctx.strokeStyle=GY; ctx.lineWidth=1.5; ctx.stroke();
+      ctx.fillStyle=BK; ctx.font='bold 11px "Space Grotesk",Arial,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      var dt=s.dec.length>26?s.dec.substring(0,26)+'…':s.dec; ctx.fillText(dt,p.cx,diaCY);
+      ctx.fillStyle=GN; ctx.font='bold 9px "Space Grotesk",Arial,sans-serif'; ctx.textAlign='center';
+      ctx.fillText('YES',p.cx,diaCY+hh+11);
+      ctx.fillStyle=RD; ctx.textAlign='left'; ctx.fillText('NO',p.cx+hw+5,diaCY-8);
+    }
+  });
+
+  // ── END oval ─────────────────────────────────────────────────────
+  var sLast=steps.length?steps[steps.length-1]:null;
+  var endCX=sLast?P(sLast.n).cx:CW/2;
+  var endFromY=sLast?P(sLast.n).cy+RECTH/2+(sLast.dec?ARR+DIAH:0):CH-80;
+  var endCY=endFromY+30+OVALH/2;
+  anyArr(endCX,endFromY,endCX,endCY-OVALH/2,GY);
+  ctx.beginPath(); ctx.ellipse(endCX,endCY,OVALW/2,OVALH/2,0,0,2*Math.PI);
+  ctx.fillStyle=BK; ctx.fill(); ctx.strokeStyle=GY; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle=GR; ctx.font='bold 12px "Space Grotesk",Arial,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('END',endCX,endCY);
+}
+
+function drawFlowchart(){
+  var canvas=el('flowchart-canvas'); if(!canvas) return;
+  var ctx=canvas.getContext('2d');
+  var steps=[];
+  var _allStepData=[];
+  // Branch: manual edit mode uses its own renderer
+  // (steps are collected first so both modes share the same data)
+  document.querySelectorAll('#proc_body tr').forEach(function(tr,i){
+    var inputs=Array.from(tr.querySelectorAll('input,textarea'));
+    var sub =inputs[0]?inputs[0].value.trim():'';
+    var act =inputs[1]?inputs[1].value.trim():'';
+    var resp=inputs[2]?inputs[2].value.trim():'';
+    var dec =inputs[3]?inputs[3].value.trim():'';
+    var ys  =inputs[4]?parseInt(inputs[4].value)||0:0;
+    var ns  =inputs[5]?parseInt(inputs[5].value)||0:0;
+    var exc =inputs[6]?!inputs[6].checked:false; // checkbox = "Main flow?": checked→main, unchecked→side column
+    _allStepData.push({n:i+1,sub:sub,act:act,resp:resp,dec:dec,yesStep:ys,noStep:ns,exc:exc,hasContent:!!(sub||act||resp||dec||ys||ns)});
+  });
+  // Trim trailing empty rows, include all others (so no step is silently skipped)
+  while(_allStepData.length>0 && !_allStepData[_allStepData.length-1].hasContent) _allStepData.pop();
+  steps=_allStepData;
+
+  // ── Manual edit mode: delegate to separate renderer ───────────
+  if(_fcEditMode){
+    if(steps.length===0){
+      canvas.width=700; canvas.height=100; ctx.clearRect(0,0,700,100);
+      ctx.fillStyle='#777'; ctx.font='13px "Space Grotesk",Arial,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('Add procedure steps above to see the flowchart',350,50);
+      return;
+    }
+    drawFlowchartManual(canvas,ctx,steps);
+    return;
+  }
+
+  // ── Layout constants ──────────────────────────────────────────
+  var RECTW=270,RECTH=60,DIAH=66,DIAW=240,OVALH=38,OVALW=140,GAP=28,ARR=26;
+  var BK='#0A0A0A',GR='#94FFA1',WH='#FFFFFF',GY='#777777',RD='#e05050',GN='#2d8a3e';
+
+  // ── Exception steps: explicitly marked via checkbox ───────────
+  var stepMap={};
+  steps.forEach(function(s){ stepMap[s.n]=s; });
+  var exSteps=new Set(); // exception steps → right column
+  steps.forEach(function(s){ if(s.exc) exSteps.add(s.n); });
+  var hasNO=exSteps.size>0;
+
+  // Two-column widths when exceptions exist
+  var CW=hasNO?1020:700;
+  var cx=hasNO?250:350;   // main column center x
+  var nx=hasNO?750:350;   // exception column center x — wider gap to avoid overlapping arrows
+
+  // ── Y positions for main (YES) flow ──────────────────────────
+  var mainSteps=steps.filter(function(s){ return !exSteps.has(s.n); });
+  var posMain={}, posDia={};
+  var yp=GAP+OVALH+ARR;
+  mainSteps.forEach(function(s){
+    posMain[s.n]=yp;
+    yp+=RECTH;
+    if(s.dec){ yp+=ARR; posDia[s.n]=yp; yp+=DIAH+ARR; }
+    else { yp+=ARR; }
+  });
+  var mainEndY=yp;
+  yp+=OVALH+GAP;
+  var mainTotalH=yp;
+
+  // ── Y positions for exception steps (right column) ──────────
+  // For each exception step, align it with the main-column step
+  // that references it (via yesStep or noStep), falling back to
+  // a sequential stack if no reference is found.
+  var posNO={};
+  var exList=steps.filter(function(s){ return exSteps.has(s.n); });
+  // Assign a unique lane index to each exception step so arrows never share the same X corridor
+  var exIndexMap={};
+  exList.forEach(function(exS,i){ exIndexMap[exS.n]=i; });
+  exList.forEach(function(exS){
+    // Find the main step that points to this exception step
+    var refIdx=-1;
+    mainSteps.forEach(function(ms,idx){
+      if(ms.yesStep===exS.n||ms.noStep===exS.n) refIdx=idx;
+    });
+    if(refIdx>=0){
+      // Align with the next main step after the referencing step
+      var nextMain=refIdx+1<mainSteps.length?mainSteps[refIdx+1]:null;
+      posNO[exS.n]=nextMain?posMain[nextMain.n]:mainEndY;
+    }
+  });
+  // Any exception steps still without a position: stack them in order
+  var stackY=GAP+OVALH+ARR;
+  exList.forEach(function(exS){
+    if(posNO[exS.n]===undefined){
+      posNO[exS.n]=stackY;
+    }
+    // If this exception step has a decision diamond, add its height to the stack
+    var exH=RECTH+ARR+(exS.dec?(DIAH+ARR):0);
+    stackY=Math.max(stackY,posNO[exS.n])+exH;
+  });
+
+  // Canvas height
+  var maxH=mainTotalH;
+  exSteps.forEach(function(n){
+    if(posNO[n]!==undefined){
+      var s2=stepMap[n];
+      var bottom=posNO[n]+RECTH+(s2&&s2.dec?(ARR+DIAH):0);
+      var joinY=Math.max(bottom,mainEndY+OVALH)+14;
+      if(joinY+16>maxH) maxH=joinY+16;
+    }
+  });
+  canvas.width=CW; canvas.height=Math.max(maxH,160);
+  ctx.clearRect(0,0,CW,canvas.height);
+
+  // ── Drawing helpers ───────────────────────────────────────────
+  function ovalAt(x,y,label,fill,tc){
+    ctx.beginPath(); ctx.ellipse(x,y+OVALH/2,OVALW/2,OVALH/2,0,0,2*Math.PI);
+    ctx.fillStyle=fill; ctx.fill(); ctx.strokeStyle=GY; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=tc; ctx.font='bold 12px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label,x,y+OVALH/2);
+  }
+  function seg(x,y1,y2,clr){
+    if(y2<=y1) return; clr=clr||GY;
+    ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x,y2);
+    ctx.strokeStyle=clr; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x-5,y2-7); ctx.lineTo(x,y2); ctx.lineTo(x+5,y2-7);
+    ctx.strokeStyle=clr; ctx.lineWidth=1.5; ctx.stroke();
+  }
+  function boxAt(x,y,n,label,isEx){
+    var rx=x-RECTW/2;
+    ctx.fillStyle='rgba(0,0,0,0.07)'; ctx.fillRect(rx+3,y+3,RECTW,RECTH);
+    ctx.fillStyle=isEx?'#2a0a0a':BK;
+    ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(rx,y,RECTW,RECTH,8); else ctx.rect(rx,y,RECTW,RECTH);
+    ctx.fill();
+    if(isEx) ctx.setLineDash([5,3]);
+    ctx.strokeStyle=isEx?RD:GY; ctx.lineWidth=isEx?1.5:1;
+    ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(rx,y,RECTW,RECTH,8); else ctx.rect(rx,y,RECTW,RECTH);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=isEx?RD:GR;
+    ctx.beginPath(); ctx.arc(rx+25,y+RECTH/2,13,0,2*Math.PI); ctx.fill();
+    ctx.fillStyle=WH; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(n,rx+25,y+RECTH/2);
+    ctx.fillStyle=WH; ctx.font='11px "Space Grotesk",Arial,sans-serif'; ctx.textAlign='left';
+    var txt=label.length>36?label.substring(0,36)+'…':label;
+    ctx.fillText(txt,rx+46,y+RECTH/2);
+  }
+  function diaAt(s,x,y,nextMainN){
+    var hw=DIAW/2,hh=DIAH/2;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+hw,y+hh); ctx.lineTo(x,y+DIAH); ctx.lineTo(x-hw,y+hh); ctx.closePath();
+    ctx.fillStyle=GR; ctx.fill(); ctx.strokeStyle=GY; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=BK; ctx.font='bold 11px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    var qt=s.dec.length>26?s.dec.substring(0,26)+'…':s.dec; ctx.fillText(qt,x,y+hh);
+    var diaRightX=x+hw, diaLeftX=x-hw, diaCY=y+hh;
+    var yesIsException=s.yesStep&&exSteps.has(s.yesStep)&&posNO[s.yesStep]!==undefined;
+    var noIsException =s.noStep &&exSteps.has(s.noStep) &&posNO[s.noStep] !==undefined;
+
+    // Helper: draw dashed arrow into exception column from a given (sx,sy)
+    // Enters at the TOP of the exception box (not mid) so the vertical corridor
+    // stays ABOVE the exception diamond, never crossing outgoing (exception→main) arrows.
+    function arrowToEx(n,sx,sy,color){
+      var exEntryY=posNO[n]+8;    // enter near top of exception box
+      var exLeftX=nx-RECTW/2;
+      var midX=exLeftX-14-(exIndexMap[n]||0)*12; // unique lane per step
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      ctx.lineTo(midX,sy);
+      if(Math.abs(exEntryY-sy)>2) ctx.lineTo(midX,exEntryY);
+      ctx.lineTo(exLeftX,exEntryY);
+      ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(exLeftX-10,exEntryY-5); ctx.lineTo(exLeftX,exEntryY); ctx.lineTo(exLeftX-10,exEntryY+5);
+      ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.stroke();
+    }
+
+    if(yesIsException){
+      // YES → exception column (right), NO continues down (main flow)
+      arrowToEx(s.yesStep,diaRightX,diaCY,GN);
+      ctx.fillStyle=GN; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+      ctx.textAlign='left'; ctx.fillText('YES',diaRightX+6,diaCY-9);
+      // NO label at bottom (sequential continuation down)
+      ctx.fillStyle=RD; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+      ctx.textAlign='center'; ctx.fillText('NO',x,y+DIAH+13);
+    } else {
+      // Normal YES logic (down or left-rail reroute)
+      var hasYesReroute=s.yesStep&&s.yesStep!==nextMainN;
+      if(hasYesReroute){
+        ctx.fillStyle=GN; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+        ctx.textAlign='right'; ctx.fillText('YES',diaLeftX-6,diaCY-9);
+        var L_RAIL=cx-RECTW/2-28;
+        var targetY=posMain[s.yesStep]!==undefined?posMain[s.yesStep]+RECTH/2:mainEndY+OVALH/2;
+        var tgtLeftX=cx-RECTW/2;
+        ctx.beginPath();
+        ctx.moveTo(x,y+DIAH);
+        ctx.lineTo(L_RAIL,y+DIAH);
+        ctx.lineTo(L_RAIL,targetY);
+        ctx.lineTo(tgtLeftX,targetY);
+        ctx.strokeStyle=GN; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(tgtLeftX-10,targetY-5); ctx.lineTo(tgtLeftX,targetY); ctx.lineTo(tgtLeftX-10,targetY+5);
+        ctx.strokeStyle=GN; ctx.lineWidth=1.5; ctx.stroke();
+      } else {
+        ctx.fillStyle=GN; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+        ctx.textAlign='center'; ctx.fillText('YES',x,y+DIAH+13);
+      }
+      // NO branch (only if YES didn't already use the right vertex)
+      if(s.noStep){
+        if(noIsException){
+          arrowToEx(s.noStep,diaRightX,diaCY,RD);
+        } else if(posMain[s.noStep]!==undefined){
+          var noBoxMidY2=posMain[s.noStep]+RECTH/2;
+          var R_RAIL=cx+RECTW/2+36, tgtRightX=cx+RECTW/2;
+          ctx.beginPath();
+          ctx.moveTo(diaRightX,diaCY);
+          ctx.lineTo(R_RAIL,diaCY);
+          ctx.lineTo(R_RAIL,noBoxMidY2);
+          ctx.lineTo(tgtRightX,noBoxMidY2);
+          ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(tgtRightX+10,noBoxMidY2-5); ctx.lineTo(tgtRightX,noBoxMidY2); ctx.lineTo(tgtRightX+10,noBoxMidY2+5);
+          ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.stroke();
+        }
+        ctx.fillStyle=RD; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+        ctx.textAlign='left'; ctx.fillText('NO',diaRightX+6,diaCY-9);
+      }
+    }
+    var hasYesReroute=yesIsException||(s.yesStep&&s.yesStep!==nextMainN);
+    return hasYesReroute; // tells caller whether normal YES seg should be suppressed
+  }
+  function miniEndAt(x,y){
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+14);
+    ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x,y+14+14,14,0,2*Math.PI);
+    ctx.fillStyle=RD; ctx.fill(); ctx.strokeStyle='#c03030'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=WH; ctx.font='bold 9px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('END',x,y+28);
+  }
+
+  // ── Divider between main and exception columns ───────────────
+  if(hasNO){
+    var divX=(cx+RECTW/2+nx-RECTW/2)/2;
+    ctx.beginPath(); ctx.moveTo(divX,0); ctx.lineTo(divX,canvas.height);
+    ctx.strokeStyle='#e8e8e8'; ctx.lineWidth=1; ctx.stroke();
+    // Column header labels
+    ctx.fillStyle='#555'; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('MAIN FLOW',cx,12);
+    ctx.fillStyle=RD;
+    ctx.fillText('EXCEPTIONS',nx,12);
+  }
+
+  // ── Draw START ────────────────────────────────────────────────
+  if(mainSteps.length===0){
+    canvas.width=700; canvas.height=100;
+    ctx.clearRect(0,0,700,100);
+    ctx.fillStyle=GY; ctx.font='13px "Space Grotesk",Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('Add procedure steps above to see the flowchart',350,50);
+    return;
+  }
+  ovalAt(cx,GAP,'START',BK,GR);
+  seg(cx,GAP+OVALH,posMain[mainSteps[0].n]);
+
+  // ── Draw main YES flow ────────────────────────────────────────
+  _fcBounds=[];
+  mainSteps.forEach(function(s,idx){
+    var sy=posMain[s.n];
+    boxAt(cx,sy,s.n,s.sub||s.act||s.resp,false);
+    _fcBounds.push({n:s.n,x1:cx-RECTW/2,y1:sy,x2:cx+RECTW/2,y2:sy+RECTH,cx:cx,cy:sy+RECTH/2});
+    var nextMain=idx+1<mainSteps.length?mainSteps[idx+1]:null;
+    if(s.dec){
+      seg(cx,sy+RECTH,posDia[s.n]);
+      var nextMainN=nextMain?nextMain.n:0;
+      var yesRerouted=diaAt(s,cx,posDia[s.n],nextMainN);
+      var diaBottom=posDia[s.n]+DIAH;
+      var nextY=nextMain?posMain[nextMain.n]:mainEndY;
+      if(!yesRerouted) seg(cx,diaBottom,nextY);
+    } else {
+      var nextY2=nextMain?posMain[nextMain.n]:mainEndY;
+      seg(cx,sy+RECTH,nextY2);
+    }
+  });
+
+  // ── Draw main END ─────────────────────────────────────────────
+  ovalAt(cx,mainEndY,'END',BK,GR);
+
+  // ── Draw exception steps (right column) ──────────────────────
+  if(hasNO){
+    // Helper: draw dashed arrow from exception area back to main column (right side entry)
+    // Uses a rail close to the MAIN column right edge, well separated from arrowToEx lanes
+    function exToMain(fromX,fromY,toStepN,color,lane){
+      if(posMain[toStepN]===undefined) return;
+      var tgtMidY=posMain[toStepN]+RECTH/2, tgtRX=cx+RECTW/2;
+      var railX=tgtRX+44+(lane||0)*14; // dedicated left-side corridor, close to main column
+      ctx.beginPath();
+      ctx.moveTo(fromX,fromY);
+      ctx.lineTo(railX,fromY);
+      ctx.lineTo(railX,tgtMidY);
+      ctx.lineTo(tgtRX,tgtMidY);
+      ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(tgtRX+10,tgtMidY-5); ctx.lineTo(tgtRX,tgtMidY); ctx.lineTo(tgtRX+10,tgtMidY+5);
+      ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.stroke();
+    }
+    // Helper: draw return arrow from any point → END right side
+    // lane = exception step index; each step gets its own vertical return corridor
+    function exToEnd(fromX,fromY,lane){
+      var endCY=mainEndY+OVALH/2, endRX=cx+OVALW/2;
+      var laneX=endRX+14+(lane||0)*12; // unique return lane per exception step
+      var joinY=Math.max(fromY+ARR,endCY);
+      ctx.beginPath();
+      ctx.moveTo(fromX,fromY);
+      ctx.lineTo(fromX,joinY);
+      ctx.lineTo(laneX,joinY);
+      ctx.lineTo(laneX,endCY);
+      ctx.lineTo(endRX,endCY);
+      ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(endRX+10,endCY-5); ctx.lineTo(endRX,endCY); ctx.lineTo(endRX+10,endCY+5);
+      ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.stroke();
+    }
+
+    exList.forEach(function(exS){
+      var n=exS.n;
+      var s=stepMap[n];
+      var exIdx=exIndexMap[n]||0; // this step's lane index
+      if(!s||posNO[n]===undefined) return;
+      boxAt(nx,posNO[n],n,s.sub||s.act||s.resp,true);
+      _fcBounds.push({n:n,x1:nx-RECTW/2,y1:posNO[n],x2:nx+RECTW/2,y2:posNO[n]+RECTH,cx:nx,cy:posNO[n]+RECTH/2});
+      var exBoxBottomY=posNO[n]+RECTH;
+
+      if(s.dec){
+        // ── Exception step with decision ──────────────────────────
+        // Connecting arrow: box → diamond
+        ctx.beginPath(); ctx.moveTo(nx,exBoxBottomY); ctx.lineTo(nx,exBoxBottomY+ARR);
+        ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(nx-5,exBoxBottomY+ARR-8); ctx.lineTo(nx,exBoxBottomY+ARR); ctx.lineTo(nx+5,exBoxBottomY+ARR-8);
+        ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.stroke();
+
+        // Diamond
+        var dHW=DIAW/2, dHH=DIAH/2;
+        var dTopY=exBoxBottomY+ARR, dCX=nx, dCY=dTopY+dHH, dBotY=dTopY+DIAH;
+        ctx.beginPath();
+        ctx.moveTo(dCX,dTopY); ctx.lineTo(dCX+dHW,dCY); ctx.lineTo(dCX,dBotY); ctx.lineTo(dCX-dHW,dCY); ctx.closePath();
+        ctx.fillStyle=GR; ctx.fill(); ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle=BK; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        var qt2=s.dec.length>22?s.dec.substring(0,22)+'…':s.dec;
+        ctx.fillText(qt2,dCX,dCY);
+
+        // YES — from diamond bottom vertex
+        if(s.yesStep&&posMain[s.yesStep]!==undefined){
+          exToMain(dCX,dBotY,s.yesStep,GN,exIdx);
+          ctx.fillStyle=GN; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+          ctx.textAlign='center'; ctx.fillText('YES',dCX,dBotY+13);
+        } else if(s.yesStep&&posNO[s.yesStep]!==undefined){
+          // YES → another exception step below
+          var yTgt=posNO[s.yesStep];
+          ctx.beginPath(); ctx.moveTo(dCX,dBotY); ctx.lineTo(dCX,yTgt);
+          ctx.strokeStyle=GN; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(dCX-5,yTgt-8); ctx.lineTo(dCX,yTgt); ctx.lineTo(dCX+5,yTgt-8);
+          ctx.strokeStyle=GN; ctx.lineWidth=1.5; ctx.stroke();
+          ctx.fillStyle=GN; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+          ctx.textAlign='center'; ctx.fillText('YES',dCX,dBotY+13);
+        } else {
+          // YES → END
+          exToEnd(dCX,dBotY,exIdx);
+          ctx.fillStyle=GN; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+          ctx.textAlign='center'; ctx.fillText('YES',dCX,dBotY+13);
+        }
+
+        // NO — from diamond left vertex, routes back to main column or another exception step
+        if(s.noStep&&posMain[s.noStep]!==undefined){
+          exToMain(dCX-dHW,dCY,s.noStep,RD,exIdx);
+          ctx.fillStyle=RD; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+          ctx.textAlign='right'; ctx.fillText('NO',dCX-dHW-6,dCY-9);
+        } else if(s.noStep&&posNO[s.noStep]!==undefined){
+          // NO → another exception step (route right vertex → down)
+          var nTgt=posNO[s.noStep], nTgtMid=nTgt+RECTH/2;
+          var nRailX=dCX+dHW+14;
+          ctx.beginPath();
+          ctx.moveTo(dCX+dHW,dCY); ctx.lineTo(nRailX,dCY); ctx.lineTo(nRailX,nTgtMid); ctx.lineTo(nx+RECTW/2,nTgtMid);
+          ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(nx+RECTW/2-10,nTgtMid-5); ctx.lineTo(nx+RECTW/2,nTgtMid); ctx.lineTo(nx+RECTW/2-10,nTgtMid+5);
+          ctx.strokeStyle=RD; ctx.lineWidth=1.5; ctx.stroke();
+          ctx.fillStyle=RD; ctx.font='bold 10px "Space Grotesk",Arial,sans-serif';
+          ctx.textAlign='left'; ctx.fillText('NO',dCX+dHW+6,dCY-9);
+        }
+        // If noStep not set: no NO arrow drawn (only YES matters)
+
+      } else {
+        // ── Exception step without decision: arrow → END ──────────
+        exToEnd(nx,exBoxBottomY,exIdx);
+      }
+    });
+  }
+
+}
+
+
+var LOGO_B64="iVBORw0KGgoAAAANSUhEUgAACAAAAADkCAYAAAAMncTDAAAAAXNSR0IArs4c6QAAIABJREFUeF7t3XeYVdW5B+BvZmCUJiAoisSOvaCxxZIYNSZ2jQIaG8RojCXGq4IxiTW2RBMrduwollhiD8QWO/beQVApCkovw5z7nDEaEZgzs/fZM2cO735unntvXN9a33rXSv7Zv9mnorptdS48BAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQIsWqBAAaNHnp3kCBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIFAnIADgIhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgIADgDhAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAgTIQEAAog0O0BQIECBBoGoGKiorI/6uysjIqouKrRSui7v/P/8tDgAABAgQIECBAgAABAgQIECBAgAABAgQIEGhOAQGA5tS3NgECBAiUtED+ZX+HDh1ixRVWjO7du0eXJbtEu/btYokOS0R1dXVd761bt47OnTvX/auqsqqk96M5AgQIECBAgAABAgQIECBAgAABAgQIECBAoLwFBADK+3ztjgAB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mLhu/8ti/DtjG15UpJGbHLBl7H3JgUWabeHTXLvvpfHync/XDViUAwCzps2K8W9/GuPeHhsfPftBjLj56Zg5eUbm/sVYQACgGIrmIECAAAECBAgQIECAAAECBAgQIECAAAECBEpJoOQCAK0WaxW99tqklIwy7SX/F8RvD3utUX/dnn/Z2KFbx+i2+jJffQ2gVVVERUWmfTbJ5LW5qJk9p+6Ff/7l//RJ04q6bP5uLblC11hq1W6x+BJtoqKqsqjzN9dkubm1MXPKzPjs/XF14Yn8p//re77fd7OoaJXt3qdNmBLvPvpmwV6yMGvbuV2steP6WUw9z5yfvjYmPn75o6/+vYqIjX6xeeZrltoC+buX/1mOzz4YX/e1jjkz55Rai/X2IwDQoo5LswQIECBAgAABAgQIECBAgAABAgQIECBAgEADBEouAPD1y7QG9F4eQ4rxhewyePdfd5jFsGjMrVhU3Zpi3019lt899+bYY1Os2Zj73RRjm/ucU+5RACAloHICBAgQIECAAAECBAgQIECAAAECBAgQIECg5ARKMwBQckwaIkCAAIFyExAAKLcTtR8CBAgQIECAAAECBAgQIECAAAECBAgQIEBAAMAdIECAAIFFUkAAYJE8dpsmQIAAAQIECBAgQIAAAQIECBAgQIAAAQJlLSAAUNbHa3MECBAgsDABAQB3gwABAgQIECBAgAABAgQIECBAgAABAgQIECg3AQGAcjtR+yFAgACBBgkIADSIySACBAgQIECAAAECBAgQIECAAAECBAgQIECgBQkIALSgw9IqAQIECBRPQACgeJZmIkCAAAECBAgQIECAAAECBAgQIECAAAECBEpDQACgNM5BFwQIECDQxAICAE0MbjkCBAgQIECAAAECBAgQIECAAAECBAgQIEAgcwEBgMyJLUCAAAECpSggAFCKp6InAgQIECBAgAABAgQIECBAgAABAgQIECBAII2AAEAaPbUECBAg0GIFBABa7NFpnAABAgQIECBAgAABAgQIECBAgAABAgQIEFiIgACAq0GAAAECi6SAAMAieew2TYAAAQIECBAgQIAAAQIECBAgQIAAAQIEylpAAKCsj9fmCBAgQGBhAgIA7gYBAgQIECBAgAABAgQIECBAgAABAgQIECBQbgICAOV2ovZDgAABAg0SEABoEJNBBAgQIECAAAECBAgQIECAAAECBAgQIECAQAsSEABoQYelVQIECBAonoAAQPEszUSAAAECBAgQIECAAAECBAgQIECAAAECBAiUhoAAQGmcgy4IECBAoIkFBACaGNxyBAgQIECAAAECBAgQIECAAAECBAgQIECAQOYCAgCZE1uAAAECBEpRQACgFE9FTwQIECBAgAABAgQIECBAgAABAgQIECBAgEAaAQGANHpqCRAgQKDFCggAtNij0zgBAgQIECBAgAABAgQIECBAgAABAgQIECCwEAEBAFeDAAECBBZJAQGARfLYbZoAAQIECBAgQIAAAQIECBAgQIAAAQIECJS1gABAWR+vzREgQIDAwgQEANwNAgQIECBAgAABAgQIECBAgAABAgQIECBAoNwEBADK7UTthwABAgQaJCAA0CAmgwgQIECAAAECBAgQIECAAAECBAgQIECAAIEWJCAA0IIOS6sECBAgUDwBAYDiWZqJAAECBAgQIECAAAECBAgQIECAAAECBAgQKA0BAYDSOAddECBAgEATCwgANDG45QgQIECAAAECBAgQIECAAAECBAgQIECAAIHMBQQAMie2AAECBAiUosCAYwfEaaecVoqt6YkAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgkEhAACARmyICBAgQaOkCN1x7Q/Teq3dL34b+CRAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQLfCFQst8JyuQkTJiAhQIAAAQKLlMATjz0RG31/o0VqzzZLgAABAgQIECBAgAABAgQIECBAgAABAgQIlLdAxa577Jp74MEHynuXdkeAAAECBL4l0KlTp3jz1TdjySWX5EKAAAECBAgQIECAAAECBAgQIECAAAECBAgQKBuBisFXD84devihZbMhGyFAgAABAoUEdt5p58j/BECbNm0KDfXPCRAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQItRqDi448/zm22xWYxbvy4FtO0RgkQIECAQFKBVq1axYXnXxj9DugXlZWVSadRR4AAAQIECBAgQIAAAQIECBAgQIAAAQIECBAoOYGKqVOn5o4beFxcdfVVJdechggQIECAQLEF1lpzrbj6qquj1/q9ij21+QgQIECAAAECBAgQIECAAAECBAgQIECAAAECzSpQUVtbm3v4kYfjN4f/JkaOGtmszVicAAECBAhkKbDYYovF0UcdHSccf0Lk/28PAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQKCcBCpyuVxu9pzZ8fs//D4uvezSqKmpKaf92QsBAgQIEPhGoGfPnnH3P+6OlVdemQoBAgQIECBAgAABAgQIECBAgAABAgQIECBAoOwE6gIA+V2NHjM6+h/UPx7/z+Nlt0kbIkCAAAECSy+1dFw66NLYacedYBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIEylLgmwBAfndvvvVmHDvg2Bg2fFhZbtamCBAgQGDRFMi//D/3r+dGn959Fk0AuyZAgAABAgQIECBAgAABAgQIECBAgAABAgQWCYF5AgD5Hb/3/ntx3MDj4r7771skAGySAAECBMpbYMUVVoxTTj4l+uzVJyorK8t7s3ZHgAABAgQIECBAgAABAgQIECBAgAABAgQILNIC8wUA8hpjx46NP5z4hxh6y9CYM2fOIg1k8wQIECDQcgXWWmOtuOC8C2LLLbeMioqKlrsRnRMgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIEGiCwwABAvm7WrFkx9NahcdHFF8XIUSNj8uTJkcvlGjClIQQIECBAoPkEFl988eixXI/Ydptt46Q/nRRdunRpvmasTIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBBoQoGFBgC+7mH8+PF1Pwfw7HPPxutvvB6jx4yOjz/+uAlbtBQBAgQIEKhfoF27dpH/1P9qq60WG31/o7qX/73W7+Wv/l0cAgQIECBAgAABAgQIECBAgAABAgQIECBAYJESKBgA+FpjypQpMXbc2Jg0cVJM+mJSfDr20/j8888XKSybJUCAAIHSEsj/tf/yyy8f7du3j65duka3bt3q/ndlZWVpNaobAgQIECBAgAABAgQIECBAgAABAgQIECBAgEATCDQ4APDdXvI/B+AnAZrghCxBgAABAvUKeNnvghAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIEvhJIHAAASIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECJSOgABA6ZyFTggQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQGIBAYDEdAoJECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEDpCAgAlM5Z6IQAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECCQWEABITKeQAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAiUjoAAQOmchU4IECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEBiAQGAxHQKCRAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIBA6QgIAJTOWeiEAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgkFhAASEynkAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIlI6AAEDpnIVOCBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIBAYgEBgCiXRcAAAATKSURBVMR0CgkQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQOkICACUzlnohAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIJBYQAEhMp5AAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECJSOgABA6ZyFTggQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQGIBAYDEdAoJECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEDpCAgAlM5Z6IQAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECCQWEABITKeQAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAiUjoAAQOmchU4IECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEBiAQGAxHQKCRAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIBA6QgIAJTOWeiEAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgkFhAASEynkAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIlI6AAEDpnIVOCBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIBAYgEBgMR0CgkQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQOkICACUzlnohAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIJBYQAEhMp5AAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECJSOgABA6ZyFTggQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQGIBAYDEdAoJECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEDpCAgAlM5Z6IQAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECCQWEABITKeQAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAiUjoAAQOmchU4IECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEBiAQGAxHQKCRAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIBA6QgIAJTOWeiEAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgkFhAASEynkAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIlI6AAEDpnIVOCBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIBAYgEBgMR0CgkQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQOkICACUzlnohAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIJBYQAEhMp5AAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECJSOgABA6ZyFTggQIECAAAECBAgQIECAAAECBAgQIECAAAECBAgQIECAQGIBAYDEdAoJECBAgAABAgQIECBAgAABAgQIECBAgAABAgQIECBAgEDpCAgAlM5Z6IQAAQIECBAgQIAAAQIECBAgQIAAAQIECBAgQIAAAQIECCQW+H87Nu2d0NFTNwAAAABJRU5ErkJggg==";
+
+function base64ToUint8Array(b64) {
+  var bin=atob(b64.replace(/[\r\n\s]/g,'')),arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return arr;
+}
+
+// ── Workflow ──────────────────────────────────────────────────────
+var WF_KEY      = 'sopify_wf';
+var WF_DC_NAME  = 'Larry Capacete';
+var WF_DC_EMAIL = 'larry.capacete@golocad.com';
+
+function wfDefault() {
+  return {
+    status: 'draft',          // draft | submitted | in_approval | approved | returned
+    assignedDocId: '',
+    submittedAt: '',
+    returnComments: '',
+    signoffs: {
+      dc:           { signed: false, name: WF_DC_NAME, date: '' },
+      line_manager: { signed: false, name: '', date: '' },
+      approver1:    { signed: false, name: '', date: '' },
+      approver2:    { signed: false, name: '', date: '' }
+    }
+  };
+}
+var wfState = wfDefault();
+
+function loadWFState() {
+  try { var s=localStorage.getItem(WF_KEY); if(s) wfState=JSON.parse(s); } catch(e){}
+  updateGenButton();
+  // Migrate old signoff keys (reviewer → dc+line_manager)
+  var so = wfState.signoffs || {};
+  if (!so.dc || !so.line_manager) {
+    var fresh = wfDefault().signoffs;
+    wfState.signoffs = {
+      dc:           so.dc           || fresh.dc,
+      line_manager: so.line_manager || (so.reviewer ? so.reviewer : fresh.line_manager),
+      approver1:    so.approver1    || fresh.approver1,
+      approver2:    so.approver2    || fresh.approver2
+    };
+  }
+  try { renderWorkflowUI(); } catch(e) { console.error('WF render error:', e); }
+}
+function saveWFState() {
+  try { localStorage.setItem(WF_KEY,JSON.stringify(wfState)); } catch(e){}
+  updateGenButton();
+}
+function setFormLocked(locked) {
+  // L3 admins are never locked
+  if (isAdmin()) locked = false;
+  var body = document.querySelector('.content');
+  if (locked) body.classList.add('form-locked');
+  else body.classList.remove('form-locked');
+}
+function fmtDate() {
+  return new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+}
+
+function renderWorkflowUI() {
+  var status = wfState.status;
+  var stepOrder = { draft:0, submitted:1, returned:1, in_approval:2, approved:3 };
+  var barKeys   = ['draft','submitted','in_approval','approved'];
+  var cur = stepOrder[status]||0;
+  barKeys.forEach(function(key) {
+    var stepEl = el('wf-step-'+key); if(!stepEl) return;
+    stepEl.classList.remove('wf-active','wf-done');
+    var o = stepOrder[key]||0;
+    if (o < cur) stepEl.classList.add('wf-done');
+    else if (key===status || (status==='returned'&&key==='submitted')) stepEl.classList.add('wf-active');
+  });
+  var badge = el('wf-status-badge');
+  if (badge) {
+    badge.className = 'wf-status-badge';
+    var bmap = {
+      draft:       ['wf-badge-draft',      'Draft'],
+      submitted:   ['wf-badge-submitted',  'In Review'],
+      in_approval: ['wf-badge-submitted',  'In Approval'],
+      approved:    ['wf-badge-approved',   'Approved'],
+      returned:    ['wf-badge-returned',   'Returned']
+    };
+    var m = bmap[status]||bmap.draft;
+    badge.classList.add(m[0]); badge.textContent = m[1];
+  }
+  // L3 admins can always edit — lock only applies to L1/L2
+  setFormLocked(!isAdmin() && (status==='submitted'||status==='in_approval'||status==='approved'));
+  renderWorkflowCard();
+}
+
+function signoffRow(roleKey, roleLabel, stepNum) {
+  var so = wfState.signoffs[roleKey];
+  var name = so.name || getFormName(roleKey);
+  var state = so.signed ? 'done' : (stepNum===currentSignoffStep() ? 'active' : 'pending');
+  var icon  = so.signed ? '✓' : (state==='active' ? '⏳' : '○');
+  return '<div class="signoff-row signoff-'+state+'">'
+    +'<div class="signoff-icon '+state+'">'+icon+'</div>'
+    +'<div class="signoff-info">'
+      +'<div class="signoff-role">'+roleLabel+'</div>'
+      +'<div class="signoff-name">'+(name||'<em style="color:var(--text-muted)">Not specified</em>')+'</div>'
+      +(so.signed?'<div class="signoff-date">Signed on '+so.date+'</div>':'')
+    +'</div>'
+    +(state==='active'
+      ? (canSignOffStep(stepNum)
+          ? '<button class="btn-signoff" onclick="signOff(\''+roleKey+'\')">✓ Sign Off</button>'
+            +'<button class="btn-wf-return-sm" onclick="returnForRevision()">↩ Return</button>'
+          : '<span style="font-size:.72rem;color:#888;font-style:italic;">Insufficient access level</span>')
+      : '')
+  +'</div>';
+}
+
+function getFormName(roleKey) {
+  if (roleKey==='dc') return WF_DC_NAME;
+  var map = { line_manager:'ap_rev', approver1:'ap_app1', approver2:'ap_app2' };
+  var f = el(map[roleKey]); return f ? f.value.trim() : '';
+}
+
+function hasSecondApprover() {
+  var f = el('ap_app2'); return !!(f && f.value.trim());
+}
+function currentSignoffStep() {
+  var so = wfState.signoffs;
+  if (!so.dc.signed)                           return 0;
+  if (!so.line_manager.signed)                 return 1;
+  if (!so.approver1.signed)                    return 2;
+  if (hasSecondApprover() && !so.approver2.signed) return 3;
+  return 4;
+}
+
+function renderWorkflowCard() {
+  try {
+  var card = el('wf-workflow-card'); if(!card) return;
+  var s = wfState.status;
+  card.className = 'card wf-card-'+(s==='in_approval'?'submitted':s);
+
+  if (s==='draft'||s==='returned') {
+    var isRet = s==='returned';
+    card.innerHTML =
+      '<div class="card-header">'
+       +(isRet
+         ?'<span class="card-num" style="background:#842029;color:#fde8e8;font-size:.8rem;">↩</span><span class="card-title">Returned for Revision</span><span class="card-hint">Address the comments and resubmit</span>'
+         :'<span class="card-num" style="background:#1e3a2a;">✉</span><span class="card-title">Submit for Review</span><span class="card-hint">Start the review and approval chain</span>')
+      +'</div>'
+      +(isRet?'<div style="background:#fff5f5;border:1.5px solid #f5c2c7;border-radius:8px;padding:12px 14px;margin-bottom:14px;"><p style="font-size:.78rem;font-weight:700;color:#842029;margin-bottom:4px;">Comments</p><p style="font-size:.84rem;color:var(--text);">'+(wfState.returnComments||'No comments provided.')+'</p></div>':'')
+      +'<p style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px;">Submitting will lock the form and start the sign-off chain: <strong>Document Controller → Line Manager → Approved by (Department Head)'+(hasSecondApprover()?' → Approved by (Country Head)':'')+'</strong>. Approved by (2) is optional — fill in that field in the Document Approval section to include it.</p>'
+      +'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">'
+        +'<button class="btn-wf-submit" onclick="submitForReview()">📤 '+(isRet?'Resubmit':'Submit for Review')+'</button>'
+        +(isRet?'<button class="btn-wf-reset" onclick="resetWorkflow()" style="margin-left:auto;">Reset to Draft</button>':'')
+      +'</div>';
+
+  } else if (s==='submitted'||s==='in_approval') {
+    var needsApp2 = hasSecondApprover();
+    var allDone = wfState.signoffs.dc.signed && wfState.signoffs.line_manager.signed && wfState.signoffs.approver1.signed && (!needsApp2 || wfState.signoffs.approver2.signed);
+    card.innerHTML =
+      '<div class="card-header"><span class="card-num" style="background:#856404;color:#fff3cd;font-size:.85rem;">✍</span><span class="card-title">Approval Chain</span><span class="card-hint">Submitted '+wfState.submittedAt+'</span></div>'
+      +'<div style="max-width:340px;margin-bottom:16px;"><div class="field"><label>Assign Document ID</label><input id="wf-assign-docid" placeholder="e.g. LPH-OPS-WH-INB-SOP-001" value="'+(wfState.assignedDocId||'')+'" oninput="wfState.assignedDocId=this.value;saveWFState();" /></div></div>'
+      +'<div class="signoff-chain">'
+        +signoffRow('dc',           'Reviewed by (Document Controller)', 0)
+        +signoffRow('line_manager', 'Reviewed by (Line Manager)',        1)
+        +signoffRow('approver1',    'Approved by (Department Head)',     2)
+        +(needsApp2 ? signoffRow('approver2', 'Approved by (Country Head)', 3) : '')
+      +'</div>'
+      +(allDone
+        ?'<button class="btn-wf-approve" onclick="finalizeApproval()">✓ Finalize & Mark as Approved</button>'
+        :'')
+      +'<div style="margin-top:12px;"><button class="btn-wf-reset" onclick="resetWorkflow()">Reset to Draft</button></div>';
+
+  } else if (s==='approved') {
+    var so = wfState.signoffs;
+    card.innerHTML =
+      '<div class="card-header"><span class="card-num" style="background:#155724;color:#d4edda;">✓</span><span class="card-title">Fully Approved</span><span class="card-hint">All sign-offs complete</span></div>'
+      +'<div style="background:#f0fff4;border:1.5px solid #c3e6cb;border-radius:8px;padding:14px 16px;margin-bottom:14px;">'
+        +(wfState.assignedDocId?'<p style="font-size:.84rem;font-weight:700;color:#155724;margin-bottom:8px;">Document ID: '+wfState.assignedDocId+'</p>':'')
+        +'<div class="signoff-chain">'
+          +'<div class="signoff-row signoff-done"><div class="signoff-icon done">✓</div><div class="signoff-info"><div class="signoff-role">Reviewed by (Document Controller)</div><div class="signoff-name">'+(so.dc.name||WF_DC_NAME)+'</div><div class="signoff-date">'+so.dc.date+'</div></div></div>'
+          +'<div class="signoff-row signoff-done"><div class="signoff-icon done">✓</div><div class="signoff-info"><div class="signoff-role">Reviewed by (Line Manager)</div><div class="signoff-name">'+(so.line_manager.name||'—')+'</div><div class="signoff-date">'+so.line_manager.date+'</div></div></div>'
+          +'<div class="signoff-row signoff-done"><div class="signoff-icon done">✓</div><div class="signoff-info"><div class="signoff-role">Approved by (Department Head)</div><div class="signoff-name">'+(so.approver1.name||'—')+'</div><div class="signoff-date">'+so.approver1.date+'</div></div></div>'
+          +(so.approver2&&so.approver2.signed?'<div class="signoff-row signoff-done"><div class="signoff-icon done">✓</div><div class="signoff-info"><div class="signoff-role">Approved by (Country Head)</div><div class="signoff-name">'+(so.approver2.name||'—')+'</div><div class="signoff-date">'+so.approver2.date+'</div></div></div>':'')
+        +'</div>'
+      +'</div>'
+      +'<button class="btn-wf-reset" onclick="resetWorkflow()">↩ Start New Revision</button>';
+    if (wfState.assignedDocId) { var df=el('h_docid'); if(df&&!df.value) df.value=wfState.assignedDocId; }
+  }
+  } catch(e) { console.error('renderWorkflowCard error:', e); }
+}
+
+function signOff(roleKey) {
+  var stepNum = {dc:0,line_manager:1,approver1:2,approver2:3}[roleKey];
+  if (!canSignOffStep(stepNum)) { alert('Your access level does not allow signing off at this step.'); return; }
+  var name = getFormName(roleKey);
+  if (!name && roleKey !== 'dc') name = prompt('Enter the name of the person signing off:') || '';
+  if (!name) name = WF_DC_NAME;
+  wfState.signoffs[roleKey] = { signed: true, name: name, date: fmtDate() };
+  // Advance status after DC signs
+  var step = currentSignoffStep();
+  if (step >= 1) wfState.status = 'in_approval';
+  saveWFState(); renderWorkflowUI();
+}
+
+function finalizeApproval() {
+  wfState.status = 'approved';
+  saveWFState(); renderWorkflowUI();
+}
+
+function submitForReview() {
+  wfState.status      = 'submitted';
+  wfState.submittedAt = fmtDate();
+  wfState.signoffs    = wfDefault().signoffs;
+  wfState.returnComments = '';
+  saveWFState();
+  renderWorkflowUI();
+
+  var title   = (el('h_title')   ? el('h_title').value.trim()   : '') || 'Untitled SOP';
+  var version = (el('h_version') ? el('h_version').value.trim() : '') || '1.0';
+  var prepBy  = (el('ap_prep')   ? el('ap_prep').value.trim()   : '') || 'N/A';
+  var revBy   = (el('ap_rev')    ? el('ap_rev').value.trim()    : '') || 'N/A';
+  var app1    = (el('ap_app1')   ? el('ap_app1').value.trim()   : '') || 'N/A';
+  var app2    = (el('ap_app2')   ? el('ap_app2').value.trim()   : '') || 'N/A';
+  var emailBody =
+    'Hi ' + WF_DC_NAME + ',\n\n' +
+    'Please find below the SOP submitted for review and approval.\n\n' +
+    'SOP Title:    ' + title   + '\n' +
+    'Version:      ' + version + '\n' +
+    'Prepared by:  ' + prepBy  + '\n' +
+    'Reviewed by:  ' + revBy   + '\n' +
+    'Approved by:  ' + app1 + ' / ' + app2 + '\n' +
+    'Submitted on: ' + wfState.submittedAt + '\n\n' +
+    'Please open SOPify, assign the Document ID, and proceed through the sign-off chain (Reviewed by → Approved by).\n\nThank you.';
+
+  el('wf-email-body').textContent = emailBody;
+  var subj = encodeURIComponent('SOP Review Request: ' + title);
+  el('wf-mailto-link').href = 'https://mail.google.com/mail/?view=cm&to=' + encodeURIComponent(WF_DC_EMAIL) + '&su=' + subj + '&body=' + encodeURIComponent(emailBody);
+  el('wf-modal').style.display = 'flex';
+}
+
+function closeReviewModal() { el('wf-modal').style.display='none'; }
+function copyEmailBody() {
+  navigator.clipboard.writeText(el('wf-email-body').textContent).then(function(){
+    var btn=document.querySelector('.btn-wf-copy');
+    btn.textContent='✓ Copied!'; setTimeout(function(){ btn.textContent='📋 Copy to Clipboard'; },2000);
+  });
+}
+
+function returnForRevision() {
+  var cmt = prompt('Enter comments for the author explaining what needs to be revised:');
+  if (!cmt) return;
+  wfState.status = 'returned';
+  wfState.returnComments = cmt;
+  saveWFState(); renderWorkflowUI();
+}
+
+function resetWorkflow() {
+  if (!confirm('Reset workflow to Draft? This will unlock the form for editing.')) return;
+  wfState = wfDefault();
+  saveWFState(); renderWorkflowUI();
+}
+
+// ── Supabase config ────────────────────────────────────────────────
+// Paste your values from Supabase → Project Settings → API
+var SUPABASE_URL  = 'https://ygrntduowbsmuzrdovlw.supabase.co';
+var SUPABASE_ANON = 'sb_publishable_dOs8OEqs-n_zqWyamzzEbw_O6iU7gHW';
+var sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ── Auth state ─────────────────────────────────────────────────────
+var _currentUser    = null;  // Supabase user object
+var _currentProfile = null;  // { name, role } from profiles table
+
+function getCurrentUser() {
+  return _currentProfile ? _currentProfile.name : '';
+}
+function getCurrentUserEmail() {
+  return _currentUser ? _currentUser.email : '';
+}
+function getUserLevel() {
+  return _currentProfile ? (_currentProfile.level || 1) : 1;
+}
+function isAdmin() {
+  return getUserLevel() >= 3;
+}
+// Can this user sign off at the given step?
+// Step 0 = DC (level 3 only), steps 1-3 = level 2+
+function canSignOffStep(stepNum) {
+  var lvl = getUserLevel();
+  return stepNum === 0 ? lvl >= 3 : lvl >= 2;
+}
+
+async function loadProfile(userId) {
+  var res = await sb.from('profiles').select('name,role,level').eq('id', userId).single();
+  return res.data || { name: '', role: 'user', level: 1 };
+}
+
+async function doLogin() {
+  var emailEl = el('login-email'), pwEl = el('login-password'), errEl = el('login-error');
+  errEl.style.display = 'none';
+  var email = emailEl ? emailEl.value.trim() : '';
+  var pw    = pwEl    ? pwEl.value            : '';
+  if (!email || !pw) { errEl.textContent='Please enter your email and password.'; errEl.style.display='block'; return; }
+  var btn = document.querySelector('#login-card .btn-login');
+  if (btn) { btn.textContent='Signing in…'; btn.disabled=true; }
+  var res = await sb.auth.signInWithPassword({ email: email, password: pw });
+  if (res.error) {
+    errEl.textContent = res.error.message === 'Invalid login credentials'
+      ? 'Incorrect email or password.' : res.error.message;
+    errEl.style.display='block';
+    if (btn) { btn.textContent='Sign In →'; btn.disabled=false; }
+    return;
+  }
+  _currentUser    = res.data.user;
+  _currentProfile = await loadProfile(_currentUser.id);
+  el('login-overlay').classList.remove('show');
+  initAppAfterLogin();
+}
+
+async function doFirstRun() {
+  var name    = el('setup-name')     ? el('setup-name').value.trim()     : '';
+  var pw      = el('setup-password') ? el('setup-password').value        : '';
+  var confirm = el('setup-confirm')  ? el('setup-confirm').value         : '';
+  var errEl   = el('setup-error');
+  errEl.style.display = 'none';
+  if (!name)          { errEl.textContent='Please enter your name.';           errEl.style.display='block'; return; }
+  if (pw.length < 6)  { errEl.textContent='Password must be at least 6 characters.'; errEl.style.display='block'; return; }
+  if (pw !== confirm) { errEl.textContent='Passwords do not match.';           errEl.style.display='block'; return; }
+  var btn = document.querySelector('#setup-card .btn-login');
+  if (btn) { btn.textContent='Creating account…'; btn.disabled=true; }
+  var res = await sb.auth.signUp({
+    email: 'larry.capacete@golocad.com',
+    password: pw,
+    options: { data: { name: name } }
+  });
+  if (res.error) {
+    errEl.textContent = res.error.message;
+    errEl.style.display='block';
+    if (btn) { btn.textContent='Create Admin Account →'; btn.disabled=false; }
+    return;
+  }
+  // Sign in immediately after sign-up (email confirmation off)
+  var loginRes = await sb.auth.signInWithPassword({ email:'larry.capacete@golocad.com', password:pw });
+  if (loginRes.error) {
+    errEl.textContent = 'Account created — please check your email to confirm, then sign in.';
+    errEl.style.display='block';
+    // Switch to login card
+    el('setup-card').style.display='none';
+    el('login-card').style.display='block';
+    el('login-email').value = 'larry.capacete@golocad.com';
+    if (btn) { btn.textContent='Create Admin Account →'; btn.disabled=false; }
+    return;
+  }
+  _currentUser    = loginRes.data.user;
+  _currentProfile = await loadProfile(_currentUser.id);
+  // If profile doesn't have a name yet, update it
+  if (!_currentProfile.name) {
+    await sb.from('profiles').update({ name: name }).eq('id', _currentUser.id);
+    _currentProfile.name = name;
+  }
+  el('login-overlay').classList.remove('show');
+  initAppAfterLogin();
+}
+
+async function doLogout() {
+  try { await sb.auth.signOut(); } catch(e) {}
+  _currentUser = null; _currentProfile = null;
+  location.reload();
+}
+
+function showLoginScreen() {
+  var logo = 'https://www.golocad.com/images/LOCAD-LOGO-WHITE.svg';
+  var li = el('login-logo-img'); if(li){ li.src=logo; li.onerror=function(){ li.style.display='none'; }; }
+  // Always show login card — users are created via Supabase dashboard
+  el('setup-card').style.display='none';
+  el('login-card').style.display='block';
+  el('login-overlay').classList.add('show');
+}
+
+function initAppAfterLogin() {
+  if (!_currentUser) return;
+  var nameEl = el('topbar-username'); if(nameEl) nameEl.textContent = getCurrentUser();
+  document.querySelectorAll('.admin-only').forEach(function(b){ b.style.display = isAdmin() ? '' : 'none'; });
+  updateGenBarNote();
+  updateGenButton();
+}
+
+// ── User management (admin — via Supabase dashboard) ───────────────
+function openUsersModal() { loadAndRenderUsers(); el('users-modal').classList.add('show'); }
+function closeUsersModal() { el('users-modal').classList.remove('show'); }
+
+var LEVEL_LABELS = { 1:'L1 – View & Create', 2:'L2 – Review & Approve', 3:'L3 – Document Controller' };
+var LEVEL_DESC   = { 1:'Create and view SOPs only', 2:'Create, view, review and approve', 3:'Full DC / admin access' };
+
+async function loadAndRenderUsers() {
+  el('users-list').innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:20px;font-size:.85rem;">Loading…</div>';
+  var res = await sb.from('profiles').select('id,name,role,level,created_at').order('created_at');
+  var users = res.data || [];
+  el('users-list').innerHTML = users.map(function(u){
+    var isMe = _currentUser && _currentUser.id === u.id;
+    var lvl  = u.level || 1;
+    var badgeCls = 'l'+lvl;
+    var opts = [1,2,3].map(function(n){
+      return '<option value="'+n+'"'+(lvl===n?' selected':'')+'>'+LEVEL_LABELS[n]+'</option>';
+    }).join('');
+    return '<div class="user-row" id="urow-'+u.id+'">'
+      +'<div class="user-row-info">'
+        +'<div class="user-row-name">'+u.name+(isMe?' <span style="font-size:.65rem;color:#2d8a3e;">(you)</span>':'')+'</div>'
+        +'<div class="user-row-email">'+LEVEL_DESC[lvl]+'</div>'
+      +'</div>'
+      +(isMe
+        ? '<span class="level-badge '+badgeCls+'">L'+lvl+'</span>'
+        : '<select class="level-select" id="lvlsel-'+u.id+'">'+opts+'</select>'
+          +'<button class="btn-level-save" onclick="saveUserLevel(\''+u.id+'\')">Save</button>'
+      )
+    +'</div>';
+  }).join('') || '<div style="color:var(--text-muted);text-align:center;padding:16px;font-size:.85rem;">No users found.</div>';
+}
+
+async function saveUserLevel(userId) {
+  var sel = el('lvlsel-'+userId);
+  if (!sel) return;
+  var newLevel = parseInt(sel.value, 10);
+  var newRole  = newLevel >= 3 ? 'admin' : 'user';
+  var res = await sb.from('profiles').update({ level: newLevel, role: newRole }).eq('id', userId);
+  if (res.error) { alert('Error saving: ' + res.error.message); return; }
+  loadAndRenderUsers(); // refresh list
+}
+
+function openSupabaseUsers() {
+  window.open('https://supabase.com/dashboard/project/_/auth/users', '_blank');
+}
+
+// ── Document storage & view mode ─────────────────────────────────
+var currentDocId = null;   // uuid of the currently loaded saved doc
+var isViewMode   = false;
+
+function updateGenBarNote() {
+  var note = el('gen-bar-note');
+  if (!note) return;
+  var u = getCurrentUser();
+  note.innerHTML = u
+    ? '<strong>' + u + '</strong> — fill in the form, Save, then Generate.'
+    : '<strong>All Systems Go</strong> — fill in the form above, then generate your SOP.';
+}
+
+// ── Form capture / restore ────────────────────────────────────────
+function captureFormState() {
+  var ids = ['h_title','h_docid','h_version','h_effdate','h_revdate','h_owner',
+             's_purpose','s_scope_desc','ap_prep','ap_rev','ap_app1','ap_app2'];
+  var fields = {};
+  ids.forEach(function(id){ var e=el(id); if(e) fields[id]=e.value; });
+
+  function getList(containerId) {
+    return Array.from(document.querySelectorAll('#'+containerId+' .list-item input'))
+      .map(function(i){ return i.value; });
+  }
+  function getTableRows(tbodyId) {
+    return Array.from(document.querySelectorAll('#'+tbodyId+' tr')).map(function(tr){
+      return Array.from(tr.querySelectorAll('input,textarea')).map(function(i){
+        return i.type==='checkbox' ? (i.checked?'1':'0') : i.value;
+      });
+    });
+  }
+
+  return {
+    fields:     fields,
+    scopeRoles: getList('scope_roles_list'),
+    safety:     getList('safety_list'),
+    docs:       getList('docs_list'),
+    resp:       getTableRows('resp_body'),
+    proc:       getTableRows('proc_body'),
+    kpi:        getTableRows('kpi_body'),
+    rev:        getTableRows('rev_body'),
+    fcManualPos: Object.keys(_fcManualPos).length ? _fcManualPos : undefined
+  };
+}
+function restoreFormState(data) {
+  Object.keys(data.fields||{}).forEach(function(id){ var e=el(id); if(e) e.value=data.fields[id]; });
+
+  el('scope_roles_list').innerHTML=''; (data.scopeRoles||[]).forEach(function(v){ addScopeRole(v); });
+  el('safety_list').innerHTML='';     (data.safety||[]).forEach(function(v){ addSafety(v); });
+  el('docs_list').innerHTML='';       (data.docs||[]).forEach(function(v){ addDoc(v); });
+
+  el('resp_body').innerHTML='';
+  (data.resp||[]).forEach(function(r){ addResp(r[0]||'', r[1]||''); });
+
+  el('proc_body').innerHTML='';
+  // p[6]: '1'=checkbox checked. New format: checked=main flow. Old format: checked=exception (inverted).
+  // Default to main flow (true) when missing.
+  (data.proc||[]).forEach(function(p){ addStep(p[0]||'',p[1]||'',p[2]||'',p[3]||'',p[5]||'',p[4]||'',p[6]!=='0'&&p[6]!==false); });
+
+  el('kpi_body').innerHTML='';
+  (data.kpi||[]).forEach(function(k){ addKPI(k[0]||'',k[1]||'',k[2]||'',k[3]||''); });
+
+  el('rev_body').innerHTML='';
+  (data.rev||[]).forEach(function(r){ addRevision(r[0]||'',r[1]||'',r[2]||'',r[3]||''); });
+
+  // Restore manual flowchart positions if saved
+  if(data.fcManualPos && Object.keys(data.fcManualPos).length){
+    _fcManualPos=data.fcManualPos;
+    _fcEditMode=true;
+    var btn=el('fc-edit-btn'), rbtn=el('fc-reset-btn');
+    if(btn){ btn.textContent='✓ Done'; btn.style.background='#2d8a3e'; btn.style.color='#fff'; btn.style.border='1px solid #2d8a3e'; }
+    if(rbtn) rbtn.style.display='';
+    var hint=el('card-hint-fc');
+    if(hint) hint.textContent='Drag any step to reposition · arrows update automatically';
+  }
+  scheduleFlowchart();
+}
+
+// ── Save / Load documents (Supabase) ─────────────────────────────
+async function saveDocument() {
+  if (!_currentUser) { alert('Please sign in to save documents.'); return; }
+  var title = (el('h_title') ? el('h_title').value.trim() : '') || 'Untitled SOP';
+  var docid = (el('h_docid') ? el('h_docid').value.trim() : '') || '';
+  var note  = el('gen-bar-note');
+  if (note) note.innerHTML = '⏳ Saving…';
+
+  if (currentDocId) {
+    // Update existing
+    var res = await sb.from('documents').update({
+      title:     title,
+      doc_id:    docid,
+      status:    wfState.status,
+      form_data: captureFormState(),
+      wf_state:  JSON.parse(JSON.stringify(wfState))
+    }).eq('id', currentDocId);
+    if (res.error) { alert('Save failed: ' + res.error.message); if(note) updateGenBarNote(); return; }
+  } else {
+    // New document
+    var res = await sb.from('documents').insert({
+      title:          title,
+      doc_id:         docid,
+      preparer_id:    _currentUser.id,
+      preparer_name:  getCurrentUser(),
+      preparer_email: getCurrentUserEmail(),
+      status:         wfState.status,
+      form_data:      captureFormState(),
+      wf_state:       JSON.parse(JSON.stringify(wfState))
+    }).select('id').single();
+    if (res.error) { alert('Save failed: ' + res.error.message); if(note) updateGenBarNote(); return; }
+    currentDocId = res.data.id;
+  }
+  var now = new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+  if (note) { note.innerHTML = '✓ <strong>Saved</strong> — ' + now; setTimeout(updateGenBarNote, 2500); }
+}
+
+async function loadDocument(docId) {
+  var res = await sb.from('documents').select('*').eq('id', docId).single();
+  if (res.error || !res.data) { alert('Could not load document.'); return; }
+  var doc = res.data;
+
+  var isPreparer = isAdmin() || doc.preparer_id === (_currentUser ? _currentUser.id : null);
+
+  currentDocId = doc.id;
+  restoreFormState(doc.form_data || {});
+
+  wfState = Object.assign(wfDefault(), doc.wf_state || {});
+  if (!wfState.signoffs) wfState.signoffs = wfDefault().signoffs;
+  renderWorkflowUI();
+
+  setViewMode(!isPreparer);
+  closeDocsModal();
+}
+
+function setViewMode(readonly) {
+  isViewMode = readonly;
+  if (readonly) {
+    document.body.classList.add('view-mode');
+    el('view-banner').classList.add('show');
+  } else {
+    document.body.classList.remove('view-mode');
+    el('view-banner').classList.remove('show');
+  }
+}
+
+function newDocument() {
+  if (!confirm('Start a new document? Unsaved changes will be lost.')) return;
+  currentDocId = null;
+  setViewMode(false);
+  ['h_title','h_docid','h_version','h_effdate','h_revdate','h_owner',
+   's_purpose','s_scope_desc','ap_prep','ap_rev','ap_app1','ap_app2'].forEach(function(id){
+    var e=el(id); if(e) e.value='';
+  });
+  ['scope_roles_list','safety_list','docs_list'].forEach(function(id){ el(id).innerHTML=''; });
+  ['resp_body','proc_body','kpi_body','rev_body'].forEach(function(id){ el(id).innerHTML=''; });
+  wfState = wfDefault();
+  saveWFState();
+  renderWorkflowUI();
+  scheduleFlowchart();
+  seedForm();
+}
+
+function requestEditAccess() {
+  alert('This document can only be edited by its preparer. Please contact them if changes are needed.');
+}
+
+async function deleteDocument(docId, evt) {
+  evt.stopPropagation();
+  if (!confirm('Delete this document? This cannot be undone.')) return;
+  await sb.from('documents').delete().eq('id', docId);
+  if (currentDocId === docId) { currentDocId = null; setViewMode(false); }
+  renderDocsList();
+}
+
+// ── Search modal ──────────────────────────────────────────────────
+function openDocsModal() {
+  renderDocsList();
+  el('docs-modal').classList.add('show');
+  setTimeout(function(){ el('docs-search-input').focus(); }, 100);
+}
+function closeDocsModal() { el('docs-modal').classList.remove('show'); }
+
+async function renderDocsList() {
+  var area  = el('docs-list-area');
+  var query = (el('docs-search-input') ? el('docs-search-input').value.trim().toLowerCase() : '');
+  area.innerHTML = '<div class="docs-empty">Loading…</div>';
+
+  var res = await sb.from('documents')
+    .select('id,title,doc_id,preparer_id,preparer_name,status,created_at,updated_at')
+    .order('updated_at', { ascending: false });
+
+  var docs = (res.data || []).filter(function(d){
+    return !query
+      || (d.title||'').toLowerCase().includes(query)
+      || (d.doc_id||'').toLowerCase().includes(query)
+      || (d.preparer_name||'').toLowerCase().includes(query);
+  });
+
+  if (!docs.length) {
+    area.innerHTML = '<div class="docs-empty">No saved documents yet.<br>Fill in the form and click <strong>💾 Save</strong>.</div>';
+    return;
+  }
+  var statusColors = { draft:'#e4ede0', submitted:'#fff3cd', in_approval:'#fff3cd', approved:'#d4edda', returned:'#fde8e8' };
+  var statusLabels = { draft:'Draft', submitted:'In Review', in_approval:'In Approval', approved:'Approved', returned:'Returned' };
+  area.innerHTML = docs.map(function(d){
+    var sc   = statusColors[d.status] || statusColors.draft;
+    var sl   = statusLabels[d.status] || 'Draft';
+    var mine = _currentUser && d.preparer_id === _currentUser.id;
+    var saved = new Date(d.updated_at).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+    return '<div class="doc-item" onclick="loadDocument(\''+d.id+'\')">'
+      +'<div style="width:36px;height:36px;border-radius:8px;background:#f0f7ed;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;">📄</div>'
+      +'<div class="doc-item-info">'
+        +'<div class="doc-item-title">'+(d.title||'Untitled SOP')+'</div>'
+        +'<div class="doc-item-meta">'+(d.doc_id?d.doc_id+' · ':'')+'Prepared by '+d.preparer_name+' · '+saved+(mine?' <strong style="color:#2d8a3e;">· Yours</strong>':'')+'</div>'
+      +'</div>'
+      +'<span class="doc-item-badge" style="background:'+sc+';color:#333;">'+sl+'</span>'
+      +(mine?'<button class="doc-item-del" onclick="deleteDocument(\''+d.id+'\',event)" title="Delete">🗑</button>':'')
+    +'</div>';
+  }).join('');
+}
+
+// Close modal on overlay click
+document.addEventListener('click', function(e){
+  if (e.target===el('docs-modal')) closeDocsModal();
+  if (e.target===el('users-modal')) closeUsersModal();
+});
+
+// ── Boot sequence ─────────────────────────────────────────────────
+(function(){
+  var img = document.getElementById('topbar-logo-img');
+  if (img) { img.src='https://www.golocad.com/images/LOCAD-LOGO-WHITE.svg'; img.onerror=function(){ img.style.display='none'; }; }
+})();
+seedForm();
+drawFlowchart();
+loadWFState();
+initFCDragEvents();
+
+// Auth gate
+(async function(){
+  // Guard: show helpful message if credentials not yet configured
+  if (SUPABASE_URL === 'YOUR_SUPABASE_URL') {
+    el('login-overlay').classList.add('show');
+    el('setup-card').style.display='none';
+    el('login-card').style.display='none';
+    var ov = el('login-overlay');
+    ov.innerHTML = '<div class="login-card" style="text-align:center;">'
+      +'<div style="font-size:2rem;margin-bottom:12px;">⚙️</div>'
+      +'<div class="login-brand-title" style="margin-bottom:8px;">SOPify Not Configured</div>'
+      +'<p style="color:#4a6e44;font-size:.82rem;line-height:1.6;">Open <strong>sop-creator.html</strong> in a text editor and replace<br>'
+      +'<code style="background:#0a1a0a;padding:3px 7px;border-radius:4px;font-size:.8rem;">YOUR_SUPABASE_URL</code> and<br>'
+      +'<code style="background:#0a1a0a;padding:3px 7px;border-radius:4px;font-size:.8rem;">YOUR_SUPABASE_ANON_KEY</code><br>'
+      +'with your values from Supabase → Project Settings → API.</p>'
+    +'</div>';
+    return;
+  }
+  try {
+    var res = await sb.auth.getSession();
+    if (res.data && res.data.session) {
+      _currentUser    = res.data.session.user;
+      _currentProfile = await loadProfile(_currentUser.id);
+      initAppAfterLogin();
+    } else {
+      showLoginScreen();
+    }
+  } catch(e) {
+    showLoginScreen();
+  }
+})();
+</script>
+</body>
+</html>
